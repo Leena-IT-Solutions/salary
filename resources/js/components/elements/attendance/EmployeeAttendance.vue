@@ -140,6 +140,26 @@
                                                 <i :class="getStatusIcon(emp.employee_shifts[0].status)" class="me-1"></i>
                                                 {{ emp.employee_shifts[0].status }}
                                             </span>
+                                            <!-- Approval Request Badges -->
+                                            <div v-if="emp.employee_shifts[0].leave || emp.employee_shifts[0].time_update || emp.employee_shifts[0].short_leave || emp.employee_shifts[0].overtime" 
+                                                 class="d-flex flex-wrap justify-content-center gap-1 mt-1.5">
+                                                <span v-if="emp.employee_shifts[0].leave" class="badge rounded-pill px-2 py-0.5" style="font-size: 0.68rem;"
+                                                      :class="emp.employee_shifts[0].leave.status === 'Approved' ? 'bg-success bg-opacity-10 text-success border border-success border-opacity-25' : (emp.employee_shifts[0].leave.status === 'Pending' ? 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25' : 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25')">
+                                                    <i class="bi bi-calendar-check me-0.5"></i>Leave ({{ emp.employee_shifts[0].leave.status }})
+                                                </span>
+                                                <span v-if="emp.employee_shifts[0].time_update" class="badge rounded-pill px-2 py-0.5" style="font-size: 0.68rem;"
+                                                      :class="emp.employee_shifts[0].time_update.status === 'Approved' ? 'bg-info bg-opacity-10 text-info-emphasis border border-info border-opacity-25' : (emp.employee_shifts[0].time_update.status === 'Pending' ? 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25' : 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25')">
+                                                    <i class="bi bi-clock-history me-0.5"></i>Time ({{ emp.employee_shifts[0].time_update.status }})
+                                                </span>
+                                                <span v-if="emp.employee_shifts[0].short_leave" class="badge rounded-pill px-2 py-0.5" style="font-size: 0.68rem;"
+                                                      :class="emp.employee_shifts[0].short_leave.status === 'Approved' ? 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25' : (emp.employee_shifts[0].short_leave.status === 'Pending' ? 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25' : 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25')">
+                                                    <i class="bi bi-hourglass-split me-0.5"></i>Short ({{ emp.employee_shifts[0].short_leave.status }})
+                                                </span>
+                                                <span v-if="emp.employee_shifts[0].overtime" class="badge rounded-pill px-2 py-0.5" style="font-size: 0.68rem;"
+                                                      :class="emp.employee_shifts[0].overtime.status === 'Approved' ? 'bg-success bg-opacity-10 text-success border border-success border-opacity-25' : (emp.employee_shifts[0].overtime.status === 'Pending' ? 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25' : 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25')">
+                                                    <i class="bi bi-lightning-charge me-0.5"></i>OT: {{ emp.employee_shifts[0].overtime.hrs }}h ({{ emp.employee_shifts[0].overtime.status }})
+                                                </span>
+                                            </div>
                                         </td>
                                         <td class="text-center">
                                             <div class="stats-grid">
@@ -271,6 +291,29 @@
                                 </div>
                                 <div v-if="editForm.on_date" class="badge bg-white text-dark border px-3 py-1.5 rounded-2 fw-bold text-nowrap">
                                     <i class="bi bi-calendar3 text-primary me-1.5"></i>{{ formatDateAndDay(editForm.on_date) }}
+                                </div>
+                            </div>
+
+                            <!-- Approval Details if any -->
+                            <div v-if="editForm.shift && (editForm.shift.leave || editForm.shift.time_update || editForm.shift.short_leave || editForm.shift.overtime)" class="card border-0 bg-light rounded-3 p-3 mb-4">
+                                <div class="fw-bold small text-muted text-uppercase mb-2"><i class="bi bi-shield-check text-primary me-1"></i>Approval Requests for this date</div>
+                                <div class="d-flex flex-column gap-2">
+                                    <div v-if="editForm.shift.leave" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                        <span class="small fw-semibold">Leave: {{ editForm.shift.leave.leave_master ? editForm.shift.leave.leave_master.leave_type : 'Leave' }} ({{ editForm.shift.leave.is_halfday === 'Yes' ? 'Half Day' : 'Full Day' }})</span>
+                                        <span class="badge" :class="editForm.shift.leave.status === 'Approved' ? 'bg-success' : (editForm.shift.leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.leave.status }}</span>
+                                    </div>
+                                    <div v-if="editForm.shift.time_update" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                        <span class="small fw-semibold">Time Update: {{ editForm.shift.time_update.in_time }} - {{ editForm.shift.time_update.out_time }}</span>
+                                        <span class="badge" :class="editForm.shift.time_update.status === 'Approved' ? 'bg-info text-dark' : (editForm.shift.time_update.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.time_update.status }}</span>
+                                    </div>
+                                    <div v-if="editForm.shift.short_leave" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                        <span class="small fw-semibold">Short Leave: {{ editForm.shift.short_leave.in_time }} - {{ editForm.shift.short_leave.out_time }}</span>
+                                        <span class="badge" :class="editForm.shift.short_leave.status === 'Approved' ? 'bg-primary' : (editForm.shift.short_leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.short_leave.status }}</span>
+                                    </div>
+                                    <div v-if="editForm.shift.overtime" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                        <span class="small fw-semibold">Overtime: {{ editForm.shift.overtime.hrs }} hours</span>
+                                        <span class="badge" :class="editForm.shift.overtime.status === 'Approved' ? 'bg-success' : (editForm.shift.overtime.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.overtime.status }}</span>
+                                    </div>
                                 </div>
                             </div>
                             <div class="row g-4">
@@ -631,6 +674,7 @@ export default {
             return dateStr;
         },
         openEditModal(shift, name) {
+            this.editForm.shift = shift;
             this.editForm.employee_id = shift ? shift.employee_id : null;
             this.editForm.employee_shift_id = shift ? shift.id : null;
             this.editForm.employee_name = name;

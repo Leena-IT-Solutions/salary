@@ -8,6 +8,7 @@ use App\Models\LeaveApproval;
 use App\Models\TimeUpdate;
 use App\Models\ShortLeave;
 use App\Models\OvertimeApproval;
+use App\Http\Controllers\AttendanceMachineController;
 use Illuminate\Support\Facades\DB;
 
 class PendingApprovalController extends Controller
@@ -151,22 +152,39 @@ class PendingApprovalController extends Controller
         $id = $request->id;
         $type = $request->type;
         $status = $request->status; // Approved or Rejected
+        $record = null;
 
         switch ($type) {
             case 'Leave':
-                LeaveApproval::where('id', $id)->update(['status' => $status]);
+                $record = LeaveApproval::find($id);
+                if ($record) {
+                    $record->update(['status' => $status]);
+                }
                 break;
             case 'Time Update':
-                TimeUpdate::where('id', $id)->update(['status' => $status]);
+                $record = TimeUpdate::find($id);
+                if ($record) {
+                    $record->update(['status' => $status]);
+                }
                 break;
             case 'Short Leave':
-                ShortLeave::where('id', $id)->update(['status' => $status]);
+                $record = ShortLeave::find($id);
+                if ($record) {
+                    $record->update(['status' => $status]);
+                }
                 break;
             case 'Overtime':
-                OvertimeApproval::where('id', $id)->update(['status' => $status]);
+                $record = OvertimeApproval::find($id);
+                if ($record) {
+                    $record->update(['status' => $status]);
+                }
                 break;
             default:
                 return response()->json(['message' => 'Invalid type'], 422);
+        }
+
+        if ($record) {
+            AttendanceMachineController::reEvaluateShift($record->employee_id, $record->on_date);
         }
 
         return response()->json(['message' => "Request {$status} successfully"]);

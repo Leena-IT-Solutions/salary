@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\ShortLeave;
 use App\Models\Employee;
 use App\Models\EmployeeShift;
+use App\Http\Controllers\AttendanceMachineController;
 
 class ShortleaveApprovalController extends Controller
 {
@@ -59,7 +60,9 @@ class ShortleaveApprovalController extends Controller
             return response()->json(['errors' => ['on_date' => ['No shift found for this date.']]], 422);
         }
         $input["employee_shift_id"] = $shift->id;
-        return ShortLeave::create($input);
+        $sl = ShortLeave::create($input);
+        AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+        return $sl;
     }
 
     public function update(Request $request){
@@ -79,11 +82,27 @@ class ShortleaveApprovalController extends Controller
         if ($shift) {
             $input["employee_shift_id"] = $shift->id;
         }
-        return ShortLeave::find($request->id)->update($input);
+        $sl = ShortLeave::find($request->id);
+        if ($sl) {
+            $oldDate = $sl->on_date;
+            $oldEmp = $sl->employee_id;
+            $sl->update($input);
+            AttendanceMachineController::reEvaluateShift($oldEmp, $oldDate);
+            if ($oldDate !== $request->on_date || $oldEmp !== $request->employee_id) {
+                AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+            }
+        }
+        return response()->json(['message' => 'Short leave updated successfully']);
     }
 
     public function delete(Request $request){
-        ShortLeave::find($request->id)->delete();
+        $sl = ShortLeave::find($request->id);
+        if ($sl) {
+            $employee_id = $sl->employee_id;
+            $on_date = $sl->on_date;
+            $sl->delete();
+            AttendanceMachineController::reEvaluateShift($employee_id, $on_date);
+        }
         return response()->json(['message' => 'Short leave deleted successfully']);
     }
 

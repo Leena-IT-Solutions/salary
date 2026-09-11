@@ -40,14 +40,14 @@
     "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2"
   },
   "resources/js/app.css": {
-    "file": "assets/app-16dcc112.css",
+    "file": "assets/app-64834bfa.css",
     "src": "resources/js/app.css"
   },
   "resources/js/app.js": {
     "css": [
-      "assets/app-16dcc112.css"
+      "assets/app-64834bfa.css"
     ],
-    "file": "assets/app-d2db7c41.js",
+    "file": "assets/app-ec41a683.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },

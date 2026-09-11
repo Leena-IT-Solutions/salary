@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\OvertimeApproval;
 use App\Models\Employee;
 use App\Models\EmployeeShift;
+use App\Http\Controllers\AttendanceMachineController;
 
 class OvertimeApprovalController extends Controller
 {
@@ -56,7 +57,9 @@ class OvertimeApprovalController extends Controller
             return response()->json(['errors' => ['on_date' => ['No shift found for this date.']]], 422);
         }
         $input["employee_shift_id"] = $shift->id;
-        return OvertimeApproval::create($input);
+        $ot = OvertimeApproval::create($input);
+        AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+        return $ot;
     }
 
     public function update(Request $request)
@@ -72,12 +75,28 @@ class OvertimeApprovalController extends Controller
         if ($shift) {
             $input["employee_shift_id"] = $shift->id;
         }
-        return OvertimeApproval::find($request->id)->update($input);
+        $ot = OvertimeApproval::find($request->id);
+        if ($ot) {
+            $oldDate = $ot->on_date;
+            $oldEmp = $ot->employee_id;
+            $ot->update($input);
+            AttendanceMachineController::reEvaluateShift($oldEmp, $oldDate);
+            if ($oldDate !== $request->on_date || $oldEmp !== $request->employee_id) {
+                AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+            }
+        }
+        return response()->json(['message' => 'Overtime updated successfully']);
     }
 
     public function delete(Request $request)
     {
-        OvertimeApproval::find($request->id)->delete();
+        $ot = OvertimeApproval::find($request->id);
+        if ($ot) {
+            $employee_id = $ot->employee_id;
+            $on_date = $ot->on_date;
+            $ot->delete();
+            AttendanceMachineController::reEvaluateShift($employee_id, $on_date);
+        }
         return response()->json(['message' => 'Overtime deleted successfully']);
     }
 

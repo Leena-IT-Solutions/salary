@@ -252,7 +252,7 @@
                         } elseif($statusStr == 'Absent') {
                             $absentDays++;
                         } elseif($statusStr == 'Leave' || $statusStr == 'Halfday Leave') {
-                            $isHalf = ($statusStr == 'Halfday Leave' || ($es->leave && $es->leave->is_halfday == 'Yes'));
+                            $isHalf = ($statusStr == 'Halfday Leave' || ($es->leave && $es->leave->status == 'Approved' && $es->leave->is_halfday == 'Yes'));
                             $leaveDays += $isHalf ? 0.5 : 1;
                             if($isHalf) $halfDays++;
                         } elseif($statusStr == 'On Duty') {
@@ -265,10 +265,10 @@
                             $presentDays++;
                         }
 
-                        if($es->short_leave) {
+                        if($es->short_leave && $es->short_leave->status == 'Approved') {
                             $shortLeaves++;
                         }
-                        if($es->overtime) {
+                        if($es->overtime && $es->overtime->status == 'Approved') {
                             $totalOT += $es->overtime->hrs;
                         }
                         if($es->late > 0) {
@@ -330,11 +330,35 @@
                     </td>
                     <td>
                         @if($es)
-                            @if($es->time_update) <span class="indicator ind-tu">TIME-FIXED</span> @endif
+                            @if($es->time_update)
+                                @if($es->time_update->status == 'Approved')
+                                    <span class="indicator ind-tu">TIME-FIXED</span>
+                                @elseif($es->time_update->status == 'Pending')
+                                    <span class="indicator" style="background: #fef3c7; color: #92400e; border: 0.2mm solid #fcd34d;">TU-PENDING</span>
+                                @endif
+                            @endif
                             @if($es->on_duty) <span class="indicator ind-tu">ON-DUTY</span> @endif
-                            @if($es->short_leave) <span class="indicator ind-sl">SHORT LEAVE</span> @endif
-                            @if($es->overtime) <span class="indicator ind-ot">OT: {{ $es->overtime->hrs }}h</span> @endif
-                            @if($es->leave) <span class="indicator ind-sl">{{ $es->leave->leave_master->short_name ?? 'LV' }}</span> @endif
+                            @if($es->short_leave)
+                                @if($es->short_leave->status == 'Approved')
+                                    <span class="indicator ind-sl">SHORT LEAVE</span>
+                                @elseif($es->short_leave->status == 'Pending')
+                                    <span class="indicator" style="background: #fef3c7; color: #92400e; border: 0.2mm solid #fcd34d;">SL-PENDING</span>
+                                @endif
+                            @endif
+                            @if($es->overtime)
+                                @if($es->overtime->status == 'Approved')
+                                    <span class="indicator ind-ot">OT: {{ $es->overtime->hrs }}h</span>
+                                @elseif($es->overtime->status == 'Pending')
+                                    <span class="indicator" style="background: #fef3c7; color: #92400e; border: 0.2mm solid #fcd34d;">OT-PENDING</span>
+                                @endif
+                            @endif
+                            @if($es->leave)
+                                @if($es->leave->status == 'Approved')
+                                    <span class="indicator ind-sl">{{ $es->leave->leave_master->short_name ?? 'LV' }}</span>
+                                @elseif($es->leave->status == 'Pending')
+                                    <span class="indicator" style="background: #fef3c7; color: #92400e; border: 0.2mm solid #fcd34d;">{{ $es->leave->leave_master->short_name ?? 'LV' }}-PENDING</span>
+                                @endif
+                            @endif
                         @endif
                     </td>
                 </tr>

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\TimeUpdate;
 use App\Models\Employee;
 use App\Models\EmployeeShift;
+use App\Http\Controllers\AttendanceMachineController;
 
 class TimeUpdateController extends Controller
 {
@@ -52,7 +53,9 @@ class TimeUpdateController extends Controller
             return response()->json(['errors' => ['on_date' => ['No shift found for this date.']]], 422);
         }
         $input["employee_shift_id"] = $shift->id;
-        return TimeUpdate::create($input);
+        $tu = TimeUpdate::create($input);
+        AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+        return $tu;
     }
 
     public function update(Request $request){
@@ -67,11 +70,28 @@ class TimeUpdateController extends Controller
         if ($shift) {
             $input["employee_shift_id"] = $shift->id;
         }
-        return TimeUpdate::find($request->id)->update($input);
+        $tu = TimeUpdate::find($request->id);
+        if ($tu) {
+            $oldDate = $tu->on_date;
+            $oldEmp = $tu->employee_id;
+            $tu->update($input);
+            AttendanceMachineController::reEvaluateShift($oldEmp, $oldDate);
+            if ($oldDate !== $request->on_date || $oldEmp !== $request->employee_id) {
+                AttendanceMachineController::reEvaluateShift($request->employee_id, $request->on_date);
+            }
+        }
+        return response()->json(['message' => 'Time update updated successfully']);
     }
 
     public function delete(Request $request){
-        return TimeUpdate::find($request->id)->delete();
+        $tu = TimeUpdate::find($request->id);
+        if ($tu) {
+            $employee_id = $tu->employee_id;
+            $on_date = $tu->on_date;
+            $tu->delete();
+            AttendanceMachineController::reEvaluateShift($employee_id, $on_date);
+        }
+        return response()->json(['message' => 'Time update deleted successfully']);
     }
 
     public function employee($id){

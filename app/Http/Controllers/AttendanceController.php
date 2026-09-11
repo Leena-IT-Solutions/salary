@@ -51,6 +51,7 @@ class AttendanceController extends Controller
             $employees->with('employee_shifts', function($q) use($request){
                 $q
                 ->with('working_shift')
+                ->with(['leave.leave_master', 'time_update', 'short_leave', 'overtime'])
                 ->with(['employee_attendance' => function($aq) {
                     $aq->orderBy('tm', 'asc');
                 }])
@@ -62,6 +63,7 @@ class AttendanceController extends Controller
             $employees->with('employee_shifts', function($q) use($request){
                 $q
                 ->with('working_shift')
+                ->with(['leave.leave_master', 'time_update', 'short_leave', 'overtime'])
                 ->with(['employee_attendance' => function($aq) {
                     $aq->orderBy('tm', 'asc');
                 }])
@@ -105,6 +107,7 @@ class AttendanceController extends Controller
         $employees->with('employee_shifts', function($q) use($request){
             $q
             ->with('working_shift')
+            ->with(['leave.leave_master', 'time_update', 'short_leave', 'overtime'])
             ->with(['employee_attendance' => function($aq) {
                 $aq->orderBy('tm', 'asc');
             }])
@@ -260,7 +263,7 @@ class AttendanceController extends Controller
         $shifts = EmployeeShift::where('employee_id', $employee_id)
             ->where('dt', '>=', $from)
             ->where('dt', '<=', $to)
-            ->with(['working_shift', 'employee_attendance' => function($q) {
+            ->with(['working_shift', 'leave.leave_master', 'time_update', 'short_leave', 'overtime', 'employee_attendance' => function($q) {
                 $q->orderBy('tm', 'asc');
             }])
             ->get()

@@ -99,6 +99,30 @@
                                             
                                             <div class="fw-bold fs-7 mb-1">{{ obj.status || 'P' }}</div>
                                             
+                                            <!-- Approval Indicators -->
+                                            <div v-if="obj.leave || obj.time_update || obj.short_leave || obj.overtime" class="d-flex flex-wrap justify-content-center gap-1 mb-1">
+                                                <span v-if="obj.leave" class="badge px-1 py-0 font-monospace" style="font-size: 0.65rem;"
+                                                      :class="obj.leave.status === 'Approved' ? 'bg-success text-white' : (obj.leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger text-white')"
+                                                      :title="'Leave: ' + (obj.leave.status || 'Unknown')">
+                                                    L:{{ obj.leave.status === 'Approved' ? 'Appr' : (obj.leave.status === 'Pending' ? 'Pend' : 'Rej') }}
+                                                </span>
+                                                <span v-if="obj.time_update" class="badge px-1 py-0 font-monospace" style="font-size: 0.65rem;"
+                                                      :class="obj.time_update.status === 'Approved' ? 'bg-info text-dark' : (obj.time_update.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger text-white')"
+                                                      :title="'Time Update: ' + (obj.time_update.status || 'Unknown')">
+                                                    T:{{ obj.time_update.status === 'Approved' ? 'Appr' : (obj.time_update.status === 'Pending' ? 'Pend' : 'Rej') }}
+                                                </span>
+                                                <span v-if="obj.short_leave" class="badge px-1 py-0 font-monospace" style="font-size: 0.65rem;"
+                                                      :class="obj.short_leave.status === 'Approved' ? 'bg-primary text-white' : (obj.short_leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger text-white')"
+                                                      :title="'Short Leave: ' + (obj.short_leave.status || 'Unknown')">
+                                                    S:{{ obj.short_leave.status === 'Approved' ? 'Appr' : (obj.short_leave.status === 'Pending' ? 'Pend' : 'Rej') }}
+                                                </span>
+                                                <span v-if="obj.overtime" class="badge px-1 py-0 font-monospace" style="font-size: 0.65rem;"
+                                                      :class="obj.overtime.status === 'Approved' ? 'bg-success text-white' : (obj.overtime.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger text-white')"
+                                                      :title="'Overtime: ' + obj.overtime.hrs + 'h (' + (obj.overtime.status || 'Unknown') + ')'">
+                                                    OT:{{ obj.overtime.hrs }}h
+                                                </span>
+                                            </div>
+                                            
                                             <div class="punch-mini d-flex flex-wrap justify-content-center gap-1 mb-1">
                                                 <span v-for="att in obj.employee_attendance" :key="att.id" class="badge-mini shadow-xs transition-all">
                                                     {{ att.tm }}
@@ -153,6 +177,29 @@
                             </div>
                             <div v-if="editForm.on_date" class="badge bg-white text-dark border px-3 py-1.5 rounded-2 fw-bold text-nowrap">
                                 <i class="bi bi-calendar3 text-primary me-1.5"></i>{{ formatDateAndDay(editForm.on_date) }}
+                            </div>
+                        </div>
+
+                        <!-- Approval Details if any -->
+                        <div v-if="editForm.shift && (editForm.shift.leave || editForm.shift.time_update || editForm.shift.short_leave || editForm.shift.overtime)" class="card border-0 bg-light rounded-3 p-3 mb-4">
+                            <div class="fw-bold small text-muted text-uppercase mb-2"><i class="bi bi-shield-check text-primary me-1"></i>Approval Requests for this date</div>
+                            <div class="d-flex flex-column gap-2">
+                                <div v-if="editForm.shift.leave" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                    <span class="small fw-semibold">Leave: {{ editForm.shift.leave.leave_master ? editForm.shift.leave.leave_master.leave_type : 'Leave' }} ({{ editForm.shift.leave.is_halfday === 'Yes' ? 'Half Day' : 'Full Day' }})</span>
+                                    <span class="badge" :class="editForm.shift.leave.status === 'Approved' ? 'bg-success' : (editForm.shift.leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.leave.status }}</span>
+                                </div>
+                                <div v-if="editForm.shift.time_update" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                    <span class="small fw-semibold">Time Update: {{ editForm.shift.time_update.in_time }} - {{ editForm.shift.time_update.out_time }}</span>
+                                    <span class="badge" :class="editForm.shift.time_update.status === 'Approved' ? 'bg-info text-dark' : (editForm.shift.time_update.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.time_update.status }}</span>
+                                </div>
+                                <div v-if="editForm.shift.short_leave" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                    <span class="small fw-semibold">Short Leave: {{ editForm.shift.short_leave.in_time }} - {{ editForm.shift.short_leave.out_time }}</span>
+                                    <span class="badge" :class="editForm.shift.short_leave.status === 'Approved' ? 'bg-primary' : (editForm.shift.short_leave.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.short_leave.status }}</span>
+                                </div>
+                                <div v-if="editForm.shift.overtime" class="d-flex align-items-center justify-content-between bg-white p-2 rounded-2 border">
+                                    <span class="small fw-semibold">Overtime: {{ editForm.shift.overtime.hrs }} hours</span>
+                                    <span class="badge" :class="editForm.shift.overtime.status === 'Approved' ? 'bg-success' : (editForm.shift.overtime.status === 'Pending' ? 'bg-warning text-dark' : 'bg-danger')">{{ editForm.shift.overtime.status }}</span>
+                                </div>
                             </div>
                         </div>
                         <div class="row g-4">
@@ -242,6 +289,7 @@ export default {
         },
         openEditModal(shift, name, date = null, employee_id = null) {
             this.editForm.employee_name = name;
+            this.editForm.shift = shift;
             
             if (shift) {
                 this.editForm.employee_shift_id = shift.id;

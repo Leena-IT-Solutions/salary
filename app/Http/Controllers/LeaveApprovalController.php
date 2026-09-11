@@ -8,6 +8,7 @@ use App\Models\FinancialYear;
 use App\Models\LeaveApproval;
 use App\Models\Employee;
 use App\Models\EmployeeShift;
+use App\Http\Controllers\AttendanceMachineController;
 
 class LeaveApprovalController extends Controller
 {
@@ -71,6 +72,7 @@ class LeaveApprovalController extends Controller
                 $data["on_date"] = $on_date;
                 $data["employee_shift_id"] = $shift->id;
                 LeaveApproval::create($data);
+                AttendanceMachineController::reEvaluateShift($request->employee_id, $on_date);
             }
         }
         return response()->json(['message' => 'Leave added successfully']);
@@ -91,12 +93,26 @@ class LeaveApprovalController extends Controller
             $input["employee_shift_id"] = $shift->id;
         }
         
-        LeaveApproval::find($request->id)->update($input);
+        $leave = LeaveApproval::find($request->id);
+        if ($leave) {
+            $oldDate = $leave->on_date;
+            $leave->update($input);
+            AttendanceMachineController::reEvaluateShift($leave->employee_id, $oldDate);
+            if ($oldDate !== $request->on_date) {
+                AttendanceMachineController::reEvaluateShift($leave->employee_id, $request->on_date);
+            }
+        }
         return response()->json(['message' => 'Leave updated successfully']);
     }
 
     public function delete(Request $request){
-        LeaveApproval::find($request->id)->delete();
+        $leave = LeaveApproval::find($request->id);
+        if ($leave) {
+            $employee_id = $leave->employee_id;
+            $on_date = $leave->on_date;
+            $leave->delete();
+            AttendanceMachineController::reEvaluateShift($employee_id, $on_date);
+        }
         return response()->json(['message' => 'Leave deleted successfully']);
     }
 

@@ -153,6 +153,16 @@ class AttendanceMachineController extends Controller
         return response()->json($response);
     }
 
+    public static function reEvaluateShift($employee_id, $on_date){
+        if(!$employee_id || !$on_date) return;
+        $req = new Request();
+        $req->merge([
+            'employee_id' => $employee_id,
+            'on_date' => $on_date,
+        ]);
+        (new self())->evalute($req);
+    }
+
     public function evalute(Request $request){
 
         $employee_ids = $request->input('employee_ids') ?? $request->attributes->get('employee_ids') ?? $request->employee_ids;
@@ -164,7 +174,7 @@ class AttendanceMachineController extends Controller
             // Fetch all shifts for these employees on this date in one query!
             $shifts = EmployeeShift::whereIn('employee_id', $employee_ids)
                 ->where('dt', $on_date)
-                ->with(['working_shift', 'employee_attendance', 'special_days', 'leave', 'time_update', 'short_leave', 'on_duty'])
+                ->with(['working_shift', 'employee_attendance', 'special_days', 'leave', 'time_update', 'short_leave', 'on_duty', 'overtime'])
                 ->get()
                 ->keyBy('employee_id');
 
@@ -191,7 +201,7 @@ class AttendanceMachineController extends Controller
                 return;
             }
             $employee_shift = $es
-                ->with(['leave', 'on_duty', 'short_leave', 'time_update', 'special_days', 'employee_attendance', 'working_shift'])
+                ->with(['leave', 'on_duty', 'short_leave', 'time_update', 'special_days', 'employee_attendance', 'working_shift', 'overtime'])
                 ->first();
         }
 
@@ -279,8 +289,20 @@ class AttendanceMachineController extends Controller
                 $employee_shift_data["lop"] = $isOnDuty;
             }
         } else {
-            $employee_shift_data["status"] = $isLeave == 0.5 ? "Halfday Leave" : "Leave";
-            $employee_shift_data["lop"] = $isLeave;
+            if ($isLeave["is_halfday"]) {
+                $employee_shift_data["status"] = "Halfday Leave";
+                $leave_lop = $isLeave["is_lop"] ? 0.5 : 0;
+                // If no punches or single punch, working half is absent (add 0.5 LOP)
+                if ($punch_count <= 1) {
+                    $employee_shift_data["lop"] = $leave_lop + 0.5;
+                } else {
+                    // Punches exist for working half
+                    $employee_shift_data["lop"] = $leave_lop;
+                }
+            } else {
+                $employee_shift_data["status"] = "Leave";
+                $employee_shift_data["lop"] = $isLeave["is_lop"] ? 1 : 0;
+            }
         }
 
         /* Calculate Late and Early */
@@ -377,19 +399,13 @@ class AttendanceMachineController extends Controller
     }
 
     private function checkLeave($employee_shift){
-        $response["leave"] = "Not Found";
-        if($employee_shift->leave){
-            $response["leave"] = 1;
-            if($employee_shift->leave->status == "Approved" && $employee_shift->leave->is_lop == "No"){
-                $response["leave"] = 0;
-            }
-            if($response["leave"] == 1){
-                if($employee_shift->leave->is_halfday == "Yes"){
-                    $response["leave"] = 0.5;
-                }
-            }
+        if($employee_shift->leave && $employee_shift->leave->status == "Approved"){
+            return [
+                "is_halfday" => $employee_shift->leave->is_halfday == "Yes",
+                "is_lop" => $employee_shift->leave->is_lop == "Yes",
+            ];
         }
-        return $response["leave"];
+        return "Not Found";
     }
 
     private function checkOnDuty($employee_shift){
@@ -397,7 +413,7 @@ class AttendanceMachineController extends Controller
     }
 
     private function checkTimeUpdate($employee_shift){
-        if($employee_shift->time_update){
+        if($employee_shift->time_update && $employee_shift->time_update->status == "Approved"){
             return [
                 "in" => $employee_shift->time_update->in_time,
                 "out" => $employee_shift->time_update->out_time,
@@ -407,14 +423,21 @@ class AttendanceMachineController extends Controller
     }
 
     private function checkShortLeave($employee_shift){
-        if($employee_shift->short_leave){
+        if($employee_shift->short_leave && $employee_shift->short_leave->status == "Approved"){
             return [
                 "in" => $employee_shift->short_leave->in_time,
                 "out" => $employee_shift->short_leave->out_time,
-                "is_lop" => $employee_shift->short_leave->status == "Approved" && $employee_shift->short_leave->is_lop == "No" ? "No" : "Yes",
+                "is_lop" => $employee_shift->short_leave->is_lop == "No" ? "No" : "Yes",
             ];
         }
         return "Not Found";
+    }
+
+    private function checkOvertime($employee_shift){
+        if($employee_shift->overtime && $employee_shift->overtime->status == "Approved"){
+            return $employee_shift->overtime->hrs;
+        }
+        return 0;
     }
 
 
