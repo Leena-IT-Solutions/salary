@@ -192,6 +192,15 @@ class EmployeeController extends Controller
             });
         }
 
+        // Selected employee IDs filter
+        if ($request->filled('employee_ids')) {
+            $eids = is_array($request->employee_ids) ? $request->employee_ids : explode(',', $request->employee_ids);
+            $eids = array_filter($eids);
+            if (!empty($eids)) {
+                $employees->whereIn('id', $eids);
+            }
+        }
+
         return $employees;
     }
 

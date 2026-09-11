@@ -222,11 +222,45 @@
                 </div>
             </div>
             
+            <!-- Multi-Select Action Toolbar -->
+            <transition name="slide-fade">
+                <div v-if="selectedIds.length > 0" class="selection-banner d-flex flex-wrap align-items-center justify-content-between px-4 py-2.5 mx-4 mb-3 rounded-4 shadow-sm">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-primary rounded-pill px-3 py-2 fs-6 fw-bold shadow-sm">
+                            <i class="bi bi-check2-all me-1"></i> {{ selectedIds.length }} Selected
+                        </span>
+                        <span class="small text-dark fw-medium d-none d-sm-inline">
+                            of {{ employees.length }} on this page
+                        </span>
+                        <button type="button" class="btn btn-link btn-sm text-decoration-none text-primary fw-semibold p-0" @click="selectAllVisible">
+                            Select all on page
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1.5 shadow-sm" @click="openDownloadModal(true)">
+                            <i class="bi bi-cloud-arrow-down-fill"></i> Export Selected ({{ selectedIds.length }})
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" @click="clearSelection">
+                            <i class="bi bi-x-circle me-1"></i> Clear Selection
+                        </button>
+                    </div>
+                </div>
+            </transition>
+
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light-subtle">
                         <tr class="text-uppercase small fw-bold text-muted border-bottom-0">
-                            <th class="ps-4 py-3 cursor-pointer" @click="orderBy('id')">Staff ID <i class="bi bi-sort-down ms-1"></i></th>
+                            <th class="ps-4 py-3 text-center" style="width: 48px;">
+                                <input 
+                                    type="checkbox" 
+                                    class="form-check-input custom-checkbox m-0 cursor-pointer" 
+                                    :checked="isAllSelected" 
+                                    :indeterminate.prop="isPartialSelected" 
+                                    @change="toggleSelectAll($event)"
+                                    title="Select / Deselect all visible employees">
+                            </th>
+                            <th class="cursor-pointer" @click="orderBy('id')">Staff ID <i class="bi bi-sort-down ms-1"></i></th>
                             <th class="cursor-pointer" @click="orderBy('first_name')">Personnel Profile</th>
                             <th>Job Function</th>
                             <th class="cursor-pointer" @click="orderBy('employee_code')">Code</th>
@@ -237,9 +271,16 @@
                     <tbody>
                         <tr v-for="emp in employees" :key="emp.id" 
                             class="cursor-pointer transition-all hover-glow border-bottom border-light" 
-                            :class="{ 'tr-exited': emp.doe }"
+                            :class="{ 'tr-exited': emp.doe, 'selected-row': selectedIds.includes(emp.id) }"
                             @click="edit(emp)">
-                            <td class="ps-4">
+                            <td class="ps-4 text-center" @click.stop>
+                                <input 
+                                    type="checkbox" 
+                                    class="form-check-input custom-checkbox m-0 cursor-pointer" 
+                                    :value="emp.id" 
+                                    v-model="selectedIds">
+                            </td>
+                            <td>
                                 <span class="badge bg-white text-muted border fw-mono">#{{ emp.id }}</span>
                             </td>
                             <td>
@@ -288,7 +329,7 @@
                             </td>
                         </tr>
                         <tr v-if="employees.length === 0">
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div class="empty-state py-5">
                                     <i class="bi bi-people-fill display-1 text-light-emphasis d-block mb-3 opacity-25"></i>
                                     <h6 class="text-muted fw-bold">No Personnel Records Matching Search</h6>
@@ -323,6 +364,35 @@
                 </div>
                 
                 <div class="card-body p-4 overflow-y-auto" style="max-height: 60vh;">
+                    <!-- Export Scope Selector (when items are selected) -->
+                    <div v-if="selectedIds.length > 0" class="mb-4 p-3 rounded-4 bg-primary bg-opacity-10 border border-primary border-opacity-25 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div class="d-flex align-items-center gap-2.5">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+                                <i class="bi bi-funnel-fill fs-6"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark small">Export Scope</div>
+                                <div class="text-muted tiny">Select whether to export only checked staff or all filtered records</div>
+                            </div>
+                        </div>
+                        <div class="btn-group btn-group-sm p-1 bg-white rounded-pill shadow-xs border" role="group">
+                            <button 
+                                type="button" 
+                                class="btn rounded-pill px-3 fw-semibold transition-all" 
+                                :class="exportScope === 'selected' ? 'btn-primary text-white shadow-xs' : 'btn-white text-muted'"
+                                @click="exportScope = 'selected'">
+                                <i class="bi bi-check2-circle me-1"></i> Selected Only ({{ selectedIds.length }})
+                            </button>
+                            <button 
+                                type="button" 
+                                class="btn rounded-pill px-3 fw-semibold transition-all" 
+                                :class="exportScope === 'all' ? 'btn-primary text-white shadow-xs' : 'btn-white text-muted'"
+                                @click="exportScope = 'all'">
+                                <i class="bi bi-people-fill me-1"></i> All Filtered Records
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Select All / Clear Row -->
                     <div class="d-flex justify-content-between align-items-center mb-3 bg-light p-3 rounded-3">
                         <span class="small fw-bold text-dark">{{ selectedFields.length }} of {{ fieldOptions.length }} fields selected</span>
@@ -510,11 +580,22 @@ export default {
                 department_id: '',
                 designation_id: '',
             },
-            searchTimer: null
+            searchTimer: null,
+            selectedIds: [],
+            exportScope: 'all',
         };
     },
 
     computed: {
+        isAllSelected() {
+            if (!this.employees || this.employees.length === 0) return false;
+            return this.employees.every(emp => this.selectedIds.includes(emp.id));
+        },
+        isPartialSelected() {
+            if (!this.employees || this.employees.length === 0) return false;
+            const selectedCount = this.employees.filter(emp => this.selectedIds.includes(emp.id)).length;
+            return selectedCount > 0 && selectedCount < this.employees.length;
+        },
         hasActiveFilters() {
             return this.params.status !== 'current' || 
                    this.params.department_id !== '' || 
@@ -596,7 +677,42 @@ export default {
             this.search();
         },
 
-        openDownloadModal() {
+        toggleSelect(id) {
+            const idx = this.selectedIds.indexOf(id);
+            if (idx > -1) {
+                this.selectedIds.splice(idx, 1);
+            } else {
+                this.selectedIds.push(id);
+            }
+        },
+
+        toggleSelectAll(e) {
+            if (e.target.checked) {
+                this.selectAllVisible();
+            } else {
+                const visibleIds = this.employees.map(emp => emp.id);
+                this.selectedIds = this.selectedIds.filter(id => !visibleIds.includes(id));
+            }
+        },
+
+        selectAllVisible() {
+            this.employees.forEach(emp => {
+                if (!this.selectedIds.includes(emp.id)) {
+                    this.selectedIds.push(emp.id);
+                }
+            });
+        },
+
+        clearSelection() {
+            this.selectedIds = [];
+        },
+
+        openDownloadModal(onlySelected = false) {
+            if (onlySelected && this.selectedIds.length > 0) {
+                this.exportScope = 'selected';
+            } else {
+                this.exportScope = this.selectedIds.length > 0 ? 'selected' : 'all';
+            }
             this.isExportModal = true;
         },
         closeDownloadModal() {
@@ -647,6 +763,10 @@ export default {
                 fields: fields,
                 headings: headings
             };
+
+            if (this.exportScope === 'selected' && this.selectedIds.length > 0) {
+                payload.employee_ids = this.selectedIds;
+            }
             
             let url = '/employee/employee_manager/export/excel';
             let defaultFilename = 'employees_export.xlsx';
@@ -919,5 +1039,41 @@ export default {
 .fade-blur-enter-from, .fade-blur-leave-to {
     opacity: 0;
     backdrop-filter: blur(0px);
+}
+
+/* Selection Toolbar & Row Highlight */
+.selection-banner {
+    background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
+    border: 1px solid #c7d2fe;
+}
+.selected-row {
+    background-color: #f5f7ff !important;
+}
+.selected-row td {
+    background-color: #f5f7ff !important;
+}
+.selected-row:hover td {
+    background-color: #eef2ff !important;
+}
+.custom-checkbox {
+    width: 1.15rem;
+    height: 1.15rem;
+    border: 2px solid #cbd5e1;
+    border-radius: 0.35rem;
+    transition: all 0.15s ease;
+}
+.custom-checkbox:checked {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+}
+.custom-checkbox:focus {
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+}
+.slide-fade-enter-active, .slide-fade-leave-active {
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide-fade-enter-from, .slide-fade-leave-to {
+    transform: translateY(-10px);
+    opacity: 0;
 }
 </style>
