@@ -7,9 +7,9 @@
             </div>
             <div class="card-body p-4 bg-light-subtle">
                 <div class="row g-4 align-items-end">
-                    <forms-select-field @input="startCalculation()" name="salary_group_id" label="Salary Grade/Group" v-model="item.salary_group_id" :options="salary_groups" classes="col-12 col-lg-4"></forms-select-field>
+                    <forms-select-field @input="startCalculation()" @change="startCalculation()" @update:modelValue="startCalculation()" name="salary_group_id" label="Salary Grade/Group" v-model="item.salary_group_id" :options="salary_groups" classes="col-12 col-lg-4"></forms-select-field>
                     
-                    <forms-number-field @input="startCalculation()" name="ctc" label="Monthly CTC (Cost to Company)" v-model="item.ctc" placeholder="0.00" classes="col-12 col-lg-3"></forms-number-field>
+                    <forms-number-field @input="startCalculation()" @change="startCalculation()" @update:modelValue="startCalculation()" name="ctc" label="Monthly CTC (Cost to Company)" v-model="item.ctc" placeholder="0.00" classes="col-12 col-lg-3"></forms-number-field>
                     
                     <forms-date-field name="effective_from" label="Implementation Date" v-model="item.effective_from" classes="col-12 col-lg-3"></forms-date-field>
                     
@@ -326,11 +326,12 @@ export default {
         },
         calculateStatutoryComponents(){
             this.item.total_gross_percentage = 0;
+            let empState = this.employee?.employee_work_location?.work_location?.state || 'Maharashtra';
             this.statutories.forEach(row => {
                 if(row.is_active && row.is_part_of_salary){
                     row.statutory_compliance_conditions.forEach(cond => {
-                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee.gender) && 
-                           (cond.state == "All" || cond.state == this.employee.employee_work_location?.work_location?.state) &&
+                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee?.gender) && 
+                           (cond.state == "All" || cond.state == empState) &&
                            (cond.employer_contribution != null && cond.employer_contribution != 0) && cond.salary_type != "Gross Pay"){
                             
                             let salary_amount = 0;
@@ -361,8 +362,8 @@ export default {
             this.statutories.forEach(row => {
                 if(row.is_active && row.is_part_of_salary){
                     row.statutory_compliance_conditions.forEach(cond => {
-                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee.gender) && 
-                           (cond.state == "All" || cond.state == this.employee.employee_work_location?.work_location?.state) &&
+                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee?.gender) && 
+                           (cond.state == "All" || cond.state == empState) &&
                            (cond.employer_contribution != null && cond.employer_contribution != 0) &&
                            cond.salary_type == "Gross Pay" && cond.calculation != "Percentage"){
                             
@@ -380,8 +381,8 @@ export default {
                             }
                         }
                         this.item.new_checking_gross_pay = this.item.ctc - this.calculateEmployerContribution();
-                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee.gender) && 
-                           (cond.state == "All" || this.employee.employee_work_location?.work_location?.state) &&
+                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee?.gender) && 
+                           (cond.state == "All" || cond.state == empState) &&
                            cond.salary_type == "Gross Pay" && cond.calculation == "Percentage"){
                             let salary_amount = this.item.new_checking_gross_pay;
                             if(salary_amount >= (cond.min_salary || 0) && ((cond.max_salary || 0) == 0 || salary_amount <= cond.max_salary)){
@@ -408,11 +409,12 @@ export default {
             this.calculateEmployeeContribution();
         },
         calculateAfterGrossSalary(){
+            let empState = this.employee?.employee_work_location?.work_location?.state || 'Maharashtra';
             this.statutories.forEach(row => {
                 if(row.is_active){
                     row.statutory_compliance_conditions.forEach(cond => {
-                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee.gender) && 
-                           (cond.state == "All" || cond.state == this.employee.employee_work_location?.work_location?.state) &&
+                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee?.gender) && 
+                           (cond.state == "All" || cond.state == empState) &&
                            cond.salary_type == "Gross Pay" && cond.calculation == "Percentage" && row.is){
                             let monthly = this.item.gross_pay * cond.employer_contribution / 100;
                             if(cond.max_employer_contribution && cond.max_employer_contribution < monthly) monthly = cond.max_employer_contribution;
@@ -436,11 +438,12 @@ export default {
             });
         },
         calculateEmployeeContribution(){
+            let empState = this.employee?.employee_work_location?.work_location?.state || 'Maharashtra';
             this.statutories.forEach(row => {
                 if(row.is_active && row.is_part_of_salary){
                     row.statutory_compliance_conditions.forEach(cond => {
-                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee.gender) && 
-                           (cond.state == "All" || cond.state == this.employee.employee_work_location?.work_location?.state) &&
+                        if(cond.is_active && (cond.gender == "All" || cond.gender == this.employee?.gender) && 
+                           (cond.state == "All" || cond.state == empState) &&
                            (cond.employee_contribution != null && cond.employee_contribution != 0)){
                             
                             let salary_amount = 0;

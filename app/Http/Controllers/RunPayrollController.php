@@ -723,7 +723,51 @@ class RunPayrollController extends Controller
     }
 
     public function calculateStatutoryCompliance($employee_salary, $payroll_employee_data, $from, $k){
-        if(!$employee_salary || !$employee_salary->es_statutories){
+        if(!$employee_salary){
+            return [];
+        }
+
+        // Auto-heal: Ensure statutory compliances in the salary group are reflected in es_statutories
+        if ($employee_salary->salary_group) {
+            $existingCompIds = $employee_salary->es_statutories ? $employee_salary->es_statutories->pluck('statutory_compliance_id')->toArray() : [];
+            $employee = \App\Models\Employee::with('employee_work_location.work_location')->find($employee_salary->employee_id);
+            if ($employee) {
+                $workLocationState = $employee->employee_work_location->work_location->state ?? 'Maharashtra';
+                foreach ($employee_salary->salary_group->statutories as $compliance) {
+                    if (!in_array($compliance->id, $existingCompIds) && $compliance->is_active && $compliance->is_part_of_salary) {
+                        foreach ($compliance->statutory_compliance_conditions as $cond) {
+                            if (!$cond->is_active) continue;
+                            if ($cond->gender !== 'All' && $cond->gender !== $employee->gender) continue;
+                            if ($cond->state !== 'All' && strtolower(trim($cond->state)) !== strtolower(trim($workLocationState))) continue;
+                            if (empty($cond->employee_contribution) && empty($cond->employer_contribution)) continue;
+
+                            $salaryAmount = 0;
+                            if ($cond->salary_type === 'Basic Pay') $salaryAmount = $payroll_employee_data['basic_pay'] ?? $employee_salary->basic_pay;
+                            elseif ($cond->salary_type === 'CTC') $salaryAmount = $payroll_employee_data['ctc'] ?? $employee_salary->ctc;
+                            elseif ($cond->salary_type === 'Gross Pay') $salaryAmount = $payroll_employee_data['gross_pay'] ?? $employee_salary->gross_pay;
+
+                            $min = $cond->min_salary ?: 0;
+                            $max = $cond->max_salary ?: 0;
+
+                            if ($salaryAmount >= $min && ($max == 0 || $salaryAmount <= $max)) {
+                                \App\Models\ESStatutory::create([
+                                    'employee_salary_id' => $employee_salary->id,
+                                    'salary_group_id' => $employee_salary->salary_group_id,
+                                    'statutory_compliance_id' => $compliance->id,
+                                    'statutory_compliance_condition_id' => $cond->id,
+                                ]);
+                                break;
+                            }
+                        }
+                    }
+                }
+                // Reload es_statutories relation after auto-heal
+                $employee_salary->unsetRelation('es_statutories');
+                $employee_salary->load(['es_statutories.statutory_compliance', 'es_statutories.statutory_compliance_condition']);
+            }
+        }
+
+        if(!$employee_salary->es_statutories){
             return [];
         }
         $sss = $employee_salary->es_statutories;
