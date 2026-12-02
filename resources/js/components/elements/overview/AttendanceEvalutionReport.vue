@@ -2,7 +2,7 @@
     <div class="evaluation-report-container animate__animated animate__fadeIn">
         
         <!-- Control Hub -->
-        <div class="card control-hub-card border-0 shadow-premium mb-3 overflow-hidden flex-shrink-0">
+        <div ref="controlHub" class="card control-hub-card border-0 shadow-premium mb-3 overflow-hidden">
             <div class="card-body p-3 px-4 bg-white">
                 <div class="row align-items-center g-3">
                     <div class="col-xl-6">
@@ -60,7 +60,7 @@
                 <span class="badge bg-primary bg-opacity-10 text-primary px-3 rounded-pill">{{ employees.length }} Employees</span>
             </div>
             <div class="card-body matrix-card-body p-0">
-                <div tabindex="0" role="region" aria-labelledby="audit-matrix-heading" class="table-responsive matrix-scroll-viewport custom-scrollbar">
+                <div ref="scrollViewport" tabindex="0" role="region" aria-labelledby="audit-matrix-heading" class="matrix-scroll-viewport custom-scrollbar" :style="viewportStyle">
                     <table class="table table-hover align-middle mb-0 matrix-table">
                         <thead class="bg-light sticky-header">
                             <tr>
@@ -259,6 +259,8 @@ export default {
             selectedIds: [],
             selectAll: false,
             editModal: null,
+            viewportHeight: null,
+            resizeObserver: null,
             editForm: {
                 employee_shift_id: null,
                 employee_id: null,
@@ -269,7 +271,27 @@ export default {
             }
         };
     },
+    computed: {
+        viewportStyle() {
+            if (!this.viewportHeight) return {};
+            return {
+                maxHeight: this.viewportHeight,
+            };
+        }
+    },
     methods: {
+        updateViewportHeight() {
+            const el = this.$refs.scrollViewport;
+            if (!el) return;
+            if (window.innerWidth < 992) {
+                this.viewportHeight = null;
+                return;
+            }
+            const rect = el.getBoundingClientRect();
+            const bottomPadding = 18;
+            const available = window.innerHeight - rect.top - bottomPadding;
+            this.viewportHeight = Math.max(360, Math.floor(available)) + 'px';
+        },
         formatDateAndDay(dateStr) {
             if (!dateStr) return '';
             const parts = dateStr.split('-');
@@ -425,6 +447,7 @@ export default {
                 this.ddmmyyyys = res.data.ddmmyyyys;
                 this.selectedIds = [];
                 this.selectAll = false;
+                this.$nextTick(() => this.updateViewportHeight());
             });
         },
         toggleSelectAll() {
@@ -474,48 +497,40 @@ export default {
         this.item.to = this.to;
         this.getData();
     },
+    mounted(){
+        this.$nextTick(() => this.updateViewportHeight());
+        window.addEventListener('resize', this.updateViewportHeight);
+        if (typeof ResizeObserver !== 'undefined' && this.$refs.controlHub) {
+            this.resizeObserver = new ResizeObserver(() => this.updateViewportHeight());
+            this.resizeObserver.observe(this.$refs.controlHub);
+        }
+    },
+    beforeUnmount(){
+        window.removeEventListener('resize', this.updateViewportHeight);
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+        }
+    },
 }
 </script>
 
 <style scoped lang="scss">
-.evaluation-report-container {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
 .control-hub-card:hover,
 .matrix-card:hover {
     transform: none !important;
 }
 
-.matrix-card {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.matrix-card-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
 .matrix-scroll-viewport {
-    flex: 1 1 auto;
-    min-height: 420px;
+    width: 100%;
     max-height: 75vh;
     max-height: 75dvh;
-    overflow: auto;
-    scrollbar-gutter: stable;
-    overscroll-behavior: contain;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 
     @media (min-width: 992px) {
-        min-height: 0;
-        max-height: none;
+        max-height: calc(100vh - 280px);
+        max-height: calc(100dvh - 280px);
     }
 }
 
