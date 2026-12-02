@@ -2,48 +2,48 @@
     <div class="evaluation-report-container animate__animated animate__fadeIn">
         
         <!-- Control Hub -->
-        <div class="card border-0 shadow-premium mb-4 overflow-hidden">
-            <div class="card-body p-4 bg-white">
-                <div class="row align-items-center g-4">
+        <div class="card control-hub-card border-0 shadow-premium mb-3 overflow-hidden flex-shrink-0">
+            <div class="card-body p-3 px-4 bg-white">
+                <div class="row align-items-center g-3">
                     <div class="col-xl-6">
                         <div class="d-flex align-items-center justify-content-start gap-3">
-                            <button @click="shift_dates('prev')" class="btn btn-outline-primary btn-icon rounded-circle shadow-sm">
+                            <button @click="shift_dates('prev')" class="btn btn-outline-primary btn-icon rounded-circle shadow-sm flex-shrink-0">
                                 <i class="bi bi-chevron-left"></i>
                             </button>
                             
                             <div class="row g-2 flex-grow-1">
-                                <div class="col">
+                                <div class="col-12 col-sm-6">
                                     <forms-date-field @change="getData()" name="from" label="Start Date" v-model="item.from" error="" classes="col-12"></forms-date-field>
                                 </div>
-                                <div class="col">
+                                <div class="col-12 col-sm-6">
                                     <forms-date-field @change="getData()" name="to" label="End Date" v-model="item.to" error="" classes="col-12"></forms-date-field>
                                 </div>
                             </div>
 
-                            <button @click="shift_dates('next')" class="btn btn-outline-primary btn-icon rounded-circle shadow-sm">
+                            <button @click="shift_dates('next')" class="btn btn-outline-primary btn-icon rounded-circle shadow-sm flex-shrink-0">
                                 <i class="bi bi-chevron-right"></i>
                             </button>
                         </div>
                     </div>
 
                     <div class="col-xl-6">
-                        <div class="d-flex align-items-center justify-content-xl-end gap-3">
-                            <div v-if="selectedIds.length > 0" class="me-auto text-primary fw-bold small">
+                        <div class="d-flex flex-wrap align-items-center justify-content-xl-end gap-2 gap-md-3">
+                            <div v-if="selectedIds.length > 0" class="me-xl-auto text-primary fw-bold small">
                                 <i class="bi bi-check-all"></i> {{ selectedIds.length }} selected
                             </div>
                             
-                            <button @click="evalutePayCycle()" :disabled="loading || selectedIds.length === 0" class="btn btn-primary px-4 py-2 fw-bold shadow-sm d-flex align-items-center">
+                            <button @click="evalutePayCycle()" :disabled="loading || selectedIds.length === 0" class="btn btn-primary px-3 px-xxl-4 py-2 fw-bold shadow-sm d-flex align-items-center">
                                 <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
                                 <i v-else class="bi bi-lightning-charge-fill me-2"></i>
                                 {{ loading ? (progressText || 'Processing...') : 'Evaluate Selected' }}
                             </button>
 
-                            <button @click="exportPdf()" :disabled="selectedIds.length === 0" class="btn btn-outline-dark px-4 py-2 fw-bold shadow-sm d-flex align-items-center">
+                            <button @click="exportPdf()" :disabled="selectedIds.length === 0" class="btn btn-outline-dark px-3 px-xxl-4 py-2 fw-bold shadow-sm d-flex align-items-center">
                                 <i class="bi bi-file-earmark-pdf-fill me-2 text-danger"></i>
                                 Matrix Report
                             </button>
 
-                            <button @click="individualReport()" :disabled="selectedIds.length === 0" class="btn btn-outline-dark px-4 py-2 fw-bold shadow-sm d-flex align-items-center">
+                            <button @click="individualReport()" :disabled="selectedIds.length === 0" class="btn btn-outline-dark px-3 px-xxl-4 py-2 fw-bold shadow-sm d-flex align-items-center">
                                 <i class="bi bi-person-lines-fill me-2 text-primary"></i>
                                 Individual Report
                             </button>
@@ -54,13 +54,13 @@
         </div>
 
         <!-- Data Matrix -->
-        <div class="card border-0 shadow-premium overflow-hidden">
-            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
-                <h5 class="fw-bold m-0"><i class="bi bi-grid-3x3-gap text-primary me-2"></i> Audit Matrix</h5>
+        <div class="card matrix-card border-0 shadow-premium overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-shrink-0">
+                <h5 id="audit-matrix-heading" class="fw-bold m-0"><i class="bi bi-grid-3x3-gap text-primary me-2"></i> Audit Matrix</h5>
                 <span class="badge bg-primary bg-opacity-10 text-primary px-3 rounded-pill">{{ employees.length }} Employees</span>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive custom-scrollbar" style="max-height: 700px;">
+            <div class="card-body matrix-card-body p-0">
+                <div tabindex="0" role="region" aria-labelledby="audit-matrix-heading" class="table-responsive matrix-scroll-viewport custom-scrollbar">
                     <table class="table table-hover align-middle mb-0 matrix-table">
                         <thead class="bg-light sticky-header">
                             <tr>
@@ -478,6 +478,47 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.evaluation-report-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.control-hub-card:hover,
+.matrix-card:hover {
+    transform: none !important;
+}
+
+.matrix-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.matrix-card-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.matrix-scroll-viewport {
+    flex: 1 1 auto;
+    min-height: 420px;
+    max-height: 75vh;
+    max-height: 75dvh;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+
+    @media (min-width: 992px) {
+        min-height: 0;
+        max-height: none;
+    }
+}
+
 .min-w-150 { min-width: 150px; }
 .btn-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 
@@ -485,13 +526,29 @@ export default {
     position: sticky;
     top: 0;
     z-index: 1021;
+
+    th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef !important;
+    }
+
+    th.sticky-column {
+        z-index: 1023;
+    }
 }
 
 .sticky-column {
     position: sticky;
     left: 0;
     z-index: 1020;
-    min-width: 250px;
+    min-width: 220px;
+    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.03);
+
+    @media (min-width: 768px) {
+        min-width: 250px;
+    }
 }
 
 .matrix-table {
