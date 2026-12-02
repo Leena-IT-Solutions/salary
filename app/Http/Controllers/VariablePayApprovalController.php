@@ -19,7 +19,7 @@ class VariablePayApprovalController extends Controller
         $order = $request->get('order', 'desc');
         $search = $request->get('value');
 
-        $query = VariablePayApproval::with(['employee', 'earning'])->orderBy($by, $order);
+        $query = VariablePayApproval::with(['employee', 'earning'])->whereHas('employee')->orderBy($by, $order);
 
         if($search){
             $query->where(function($q) use ($search) {

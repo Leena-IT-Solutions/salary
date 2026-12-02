@@ -21,7 +21,7 @@ class OvertimeApprovalController extends Controller
         $order = $request->get('order', 'desc');
         $search = $request->get('value');
 
-        $query = OvertimeApproval::with('employee')->orderBy($by, $order);
+        $query = OvertimeApproval::with('employee')->whereHas('employee')->orderBy($by, $order);
 
         if ($search) {
             $query->where(function ($q) use ($search) {

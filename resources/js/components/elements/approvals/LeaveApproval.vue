@@ -55,7 +55,7 @@
                 <div v-if="employee" class="profile-card-modern shadow-sm sticky-top" style="top: 20px;">
                     <div class="profile-header text-center p-4">
                         <div class="avatar-placeholder mb-3 mx-auto">
-                            {{ employee.first_name[0] }}{{ employee.last_name[0] }}
+                            {{ employee.first_name ? employee.first_name[0] : '' }}{{ employee.last_name ? employee.last_name[0] : '' }}
                         </div>
                         <h4 class="fw-bold mb-1">{{ employee.first_name }} {{ employee.last_name }}</h4>
                         <span class="badge bg-soft-primary text-primary px-3 rounded-pill">{{ employee.designation || 'EMPLOYEE' }}</span>
@@ -186,17 +186,17 @@
                                     <td class="ps-4">
                                         <div class="d-flex align-items-center">
                                             <div class="avatar-sm me-3 bg-soft-info text-info rounded-circle d-flex align-items-center justify-content-center">
-                                                {{ row.employee.first_name[0] }}{{ row.employee.last_name[0] }}
+                                                {{ row.employee?.first_name ? row.employee.first_name[0] : '?' }}{{ row.employee?.last_name ? row.employee.last_name[0] : '' }}
                                             </div>
                                             <div>
-                                                <div class="fw-bold">{{ row.employee.first_name }} {{ row.employee.last_name }}</div>
-                                                <div class="text-muted small">#{{ row.employee.employee_code }}</div>
+                                                <div class="fw-bold">{{ row.employee ? `${row.employee.first_name || ''} ${row.employee.last_name || ''}`.trim() : 'Deleted Employee' }}</div>
+                                                <div class="text-muted small">#{{ row.employee?.employee_code || 'N/A' }}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td>
                                         <span class="badge bg-soft-secondary text-secondary border border-secondary border-opacity-25 px-2">
-                                            {{ row.leave_master.leave_type }}
+                                            {{ row.leave_master?.leave_type || 'Leave' }}
                                         </span>
                                     </td>
                                     <td class="fw-medium">{{ formatDate(row.on_date) }}</td>

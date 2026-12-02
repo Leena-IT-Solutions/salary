@@ -104,9 +104,9 @@
                                     @foreach($recent_pending as $req)
                                         <tr>
                                             <td class="ps-0">
-                                                <div class="fw-bold text-dark">{{ $req->employee->first_name }}
-                                                    {{ $req->employee->last_name }}</div>
-                                                <div class="small text-muted">{{ $req->employee->employee_code }}</div>
+                                                <div class="fw-bold text-dark">{{ $req->employee?->first_name ?? 'Deleted' }}
+                                                    {{ $req->employee?->last_name ?? 'Employee' }}</div>
+                                                <div class="small text-muted">{{ $req->employee?->employee_code ?? 'N/A' }}</div>
                                             </td>
                                             <td class="text-center">
                                                 <span class="badge bg-light text-dark fw-bold border">{{ $req->req_type }}</span>

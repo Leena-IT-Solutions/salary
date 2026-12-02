@@ -46,7 +46,7 @@
                 <div v-if="employee" class="profile-card-modern shadow-sm sticky-top" style="top: 20px;">
                     <div class="profile-header text-center p-4">
                         <div class="avatar-placeholder mb-3 mx-auto">
-                            {{ employee.first_name[0] }}{{ employee.last_name[0] }}
+                            {{ employee.first_name ? employee.first_name[0] : '' }}{{ employee.last_name ? employee.last_name[0] : '' }}
                         </div>
                         <h4 class="fw-bold mb-1">{{ employee.first_name }} {{ employee.last_name }}</h4>
                         <span class="badge bg-soft-primary text-primary px-3 rounded-pill">{{ employee.employee_code }}</span>
@@ -137,11 +137,11 @@
                                     <td class="ps-4">
                                         <div class="d-flex align-items-center">
                                             <div class="avatar-sm me-3 bg-soft-info text-info rounded-circle d-flex align-items-center justify-content-center">
-                                                {{ row.employee.first_name[0] }}
+                                                {{ row.employee?.first_name ? row.employee.first_name[0] : '?' }}
                                             </div>
                                             <div>
-                                                <div class="fw-bold small">{{ row.employee.first_name }} {{ row.employee.last_name }}</div>
-                                                <div class="text-muted extra-small">ID: {{ row.employee.employee_code }}</div>
+                                                <div class="fw-bold small">{{ row.employee ? `${row.employee.first_name || ''} ${row.employee.last_name || ''}`.trim() : 'Deleted Employee' }}</div>
+                                                <div class="text-muted extra-small">ID: {{ row.employee?.employee_code || 'N/A' }}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -164,7 +164,7 @@
                                     </td>
                                 </tr>
                                 <tr v-if="items.length === 0">
-                                    <td colspan="5" class="text-center py-5 text-muted">
+                                    <td colspan="6" class="text-center py-5 text-muted">
                                         <i class="bi bi-slash-circle display-4 d-block mb-3"></i>
                                         No time update records found.
                                     </td>

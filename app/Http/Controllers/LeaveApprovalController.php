@@ -25,6 +25,7 @@ class LeaveApprovalController extends Controller
         $search = $request->get('value');
 
         $query = LeaveApproval::with(['employee', 'leave_master'])
+            ->whereHas('employee')
             ->orderBy($by, $order);
 
         if($search){

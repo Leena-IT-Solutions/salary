@@ -19,7 +19,7 @@ class ReimbursementApprovalController extends Controller
         $order = $request->get('order', 'desc');
         $search = $request->get('value');
 
-        $query = ReimbursementApproval::with(['employee', 'reimbursement_component'])->orderBy($by, $order);
+        $query = ReimbursementApproval::with(['employee', 'reimbursement_component'])->whereHas('employee')->orderBy($by, $order);
 
         if($search){
             $query->where(function($q) use ($search) {

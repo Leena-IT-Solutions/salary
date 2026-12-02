@@ -40,30 +40,30 @@ class HomeController extends Controller
         ->count();
 
         // Fetch Pending Approval Summary
-        $pending_count = \App\Models\LeaveApproval::where('status', 'Pending')->count() +
-                        \App\Models\TimeUpdate::where('status', 'Pending')->count() +
-                        \App\Models\ShortLeave::where('status', 'Pending')->count() +
-                        \App\Models\OvertimeApproval::where('status', 'Pending')->count();
+        $pending_count = \App\Models\LeaveApproval::whereHas('employee')->where('status', 'Pending')->count() +
+                        \App\Models\TimeUpdate::whereHas('employee')->where('status', 'Pending')->count() +
+                        \App\Models\ShortLeave::whereHas('employee')->where('status', 'Pending')->count() +
+                        \App\Models\OvertimeApproval::whereHas('employee')->where('status', 'Pending')->count();
 
         // Fetch Recent Pending Requests
         $recent_pending = collect();
         
-        $leaves = \App\Models\LeaveApproval::with(['employee', 'leave_master'])->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
+        $leaves = \App\Models\LeaveApproval::with(['employee', 'leave_master'])->whereHas('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
             $r->req_type = 'Leave';
             $r->display_details = $r->leave_master ? $r->leave_master->leave_type : 'Leave';
             return $r;
         });
-        $times = \App\Models\TimeUpdate::with('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
+        $times = \App\Models\TimeUpdate::with('employee')->whereHas('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
             $r->req_type = 'Time Update';
             $r->display_details = "{$r->in_time} - {$r->out_time}";
             return $r;
         });
-        $shorts = \App\Models\ShortLeave::with('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
+        $shorts = \App\Models\ShortLeave::with('employee')->whereHas('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
             $r->req_type = 'Short Leave';
             $r->display_details = "{$r->in_time} - {$r->out_time}";
             return $r;
         });
-        $ots = \App\Models\OvertimeApproval::with('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
+        $ots = \App\Models\OvertimeApproval::with('employee')->whereHas('employee')->where('status', 'Pending')->latest()->take(5)->get()->map(function($r){
             $r->req_type = 'Overtime';
             $r->display_details = "{$r->hrs} Hours";
             return $r;

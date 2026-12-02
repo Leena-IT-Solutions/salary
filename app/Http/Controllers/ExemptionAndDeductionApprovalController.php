@@ -19,7 +19,7 @@ class ExemptionAndDeductionApprovalController extends Controller
         $order = $request->get('order', 'desc');
         $search = $request->get('value');
 
-        $query = ExemptionAndDeductionApproval::with(['employee', 'exe_and_ded_component'])->orderBy($by, $order);
+        $query = ExemptionAndDeductionApproval::with(['employee', 'exe_and_ded_component'])->whereHas('employee')->orderBy($by, $order);
 
         if($search){
             $query->where(function($q) use ($search) {

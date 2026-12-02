@@ -20,6 +20,7 @@ class ShortleaveApprovalController extends Controller
         $search = $request->get('value');
 
         $query = ShortLeave::with('employee')
+            ->whereHas('employee')
             ->select('*', 'in_time as from_time', 'out_time as to_time')
             ->orderBy($by, $order);
 

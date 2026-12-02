@@ -19,7 +19,7 @@ class TimeUpdateController extends Controller
         $order = $request->get('order', 'desc');
         $search = $request->get('value');
 
-        $query = TimeUpdate::with('employee')->orderBy($by, $order);
+        $query = TimeUpdate::with('employee')->whereHas('employee')->orderBy($by, $order);
 
         if($search){
             $query->where(function($q) use ($search) {
