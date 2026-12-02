@@ -1,16 +1,16 @@
 <template>
     <div>
 
-        <div class="row g-3 align-items-center">
+        <div class="row g-2 align-items-center">
 
-            <forms-select-field @change="emitChange()" v-model="working_year_id" name="working_year_id" label="Year" error="" classes="col-12 col-xl-6" :options="years"></forms-select-field>
+            <forms-select-field @change="emitChange()" v-model="working_year_id" name="working_year_id" label="Year" error="" classes="col-12 col-md-5 col-xl-4" :options="years"></forms-select-field>
     
-            <forms-number-field @input="validateYear()" v-if="working_year_id == 'New'" v-model="yyyy" name="yyyy" label="Year" error="" classes="col-12 col-xl-6"></forms-number-field>
+            <forms-number-field @input="validateYear()" v-if="working_year_id == 'New'" v-model="yyyy" name="yyyy" label="New Year (YYYY)" error="" classes="col-12 col-md-4 col-xl-4"></forms-number-field>
 
-            <forms-submit-button v-if="working_year_id == 'New'" name="" label="Save New Year" @click="save()" classes="col-auto btn-lg py-2"></forms-submit-button>
+            <forms-submit-button v-if="working_year_id == 'New'" name="" label="Save New Year" @click="save()" classes="col-12 col-md-3 col-xl-auto py-2.5"></forms-submit-button>
 
-            <div class="col" v-if="err">
-                <span class="text-danger">{{ err }}</span>
+            <div class="col-12 col-xl" v-if="err">
+                <span class="text-danger small fw-semibold">{{ err }}</span>
             </div>
 
         </div>

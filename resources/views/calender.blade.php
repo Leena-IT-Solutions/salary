@@ -8,7 +8,7 @@
 
 <page-header title="Calender"></page-header>
 
-<div class="container-fluid px-4 py-5 m-0">
+<div class="container-fluid px-3 px-md-4 py-2 m-0">
 
     <app-calender></app-calender>
 
