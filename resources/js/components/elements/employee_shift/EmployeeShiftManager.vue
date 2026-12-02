@@ -2,13 +2,15 @@
     <div class="shift-manager-container animate__animated animate__fadeIn">
         
         <!-- Filters Header -->
-        <div class="card border-0 shadow-premium mb-4 overflow-hidden">
-            <div class="card-body p-4 bg-white">
-                <div class="row align-items-end g-3">
-                    <div class="col">
-                        <h5 class="fw-bold mb-3 d-flex align-items-center">
+        <div ref="filterCard" class="card no-hover-lift border-0 shadow-premium mb-3 overflow-hidden">
+            <div class="card-body p-3 px-4 bg-white">
+                <div class="row align-items-center g-3">
+                    <div class="col-12 col-lg-3">
+                        <h6 class="fw-bold mb-0 d-flex align-items-center">
                             <i class="bi bi-funnel me-2 text-primary"></i> Filter Employees
-                        </h5>
+                        </h6>
+                    </div>
+                    <div class="col-12 col-lg-9">
                         <div class="row g-3">
                             <forms-select-field
                                 @change="fetch()"
@@ -35,18 +37,18 @@
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-3 g-xl-4 align-items-start">
             <!-- Employee List Table -->
-            <div class="col-12 col-xl-8">
-                <div class="card border-0 shadow-premium h-100 overflow-hidden">
+            <div class="col-12 col-lg-8">
+                <div class="card no-hover-lift border-0 shadow-premium overflow-hidden">
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
-                        <h5 class="fw-bold m-0">Employee Roster</h5>
+                        <h5 id="shift-roster-heading" class="fw-bold m-0">Employee Roster</h5>
                         <span class="badge bg-primary rounded-pill">{{ employees.length }} Members</span>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive custom-scrollbar" style="max-height: 600px;">
+                        <div ref="rosterViewport" tabindex="0" role="region" aria-labelledby="shift-roster-heading" class="roster-scroll-viewport custom-scrollbar" :style="viewportStyle">
                             <table class="table table-hover align-middle mb-0">
-                                <thead class="bg-light sticky-top">
+                                <thead class="bg-light sticky-roster-header">
                                     <tr>
                                         <th class="ps-4 border-0" style="width: 50px;">
                                             <div class="form-check custom-checkbox">
@@ -119,8 +121,8 @@
             </div>
 
             <!-- Shift Assignment Panel -->
-            <div class="col-12 col-xl-4">
-                <div class="card border-0 shadow-premium sticky-top" style="top: 2rem;">
+            <div class="col-12 col-lg-4">
+                <div class="card no-hover-lift border-0 shadow-premium sticky-top assign-shift-card" style="top: 1rem;">
                     <div class="card-body p-4">
                         <h5 class="fw-bold mb-4 border-bottom pb-2">
                             <i class="bi bi-calendar-check me-2 text-primary"></i> Assign Shift
@@ -175,15 +177,35 @@ export default {
             employeeFilter: { work_location_id: 0, department_id: 0 },
             employeeShiftForm: { employees: [], working_shift_id: null, from: null, to: null },
             employees: [],
+            viewportHeight: null,
+            resizeObserver: null,
         };
     },
     computed: {
         isAllSelected() {
             if (this.employees.length === 0) return false;
             return this.employees.every(emp => this.isSelected(emp.id));
+        },
+        viewportStyle() {
+            if (!this.viewportHeight) return {};
+            return {
+                maxHeight: this.viewportHeight,
+            };
         }
     },
     methods: {
+        updateViewportHeight() {
+            const el = this.$refs.rosterViewport;
+            if (!el) return;
+            if (window.innerWidth < 992) {
+                this.viewportHeight = null;
+                return;
+            }
+            const rect = el.getBoundingClientRect();
+            const bottomPadding = 18;
+            const available = window.innerHeight - rect.top - bottomPadding;
+            this.viewportHeight = Math.max(360, Math.floor(available)) + 'px';
+        },
         toggleSelectAll() {
             if (this.isAllSelected) {
                 const displayedIds = this.employees.map(emp => emp.id);
@@ -231,6 +253,7 @@ export default {
             })
             .then(res => {
                 this.employees = res.data;
+                this.$nextTick(() => this.updateViewportHeight());
             });
         },
         addSelectAllOption(){
@@ -243,16 +266,69 @@ export default {
         this.addSelectAllOption();
         this.fetch();
     },
+    mounted(){
+        this.$nextTick(() => this.updateViewportHeight());
+        window.addEventListener('resize', this.updateViewportHeight);
+        if (typeof ResizeObserver !== 'undefined' && this.$refs.filterCard) {
+            this.resizeObserver = new ResizeObserver(() => this.updateViewportHeight());
+            this.resizeObserver.observe(this.$refs.filterCard);
+        }
+    },
+    beforeUnmount(){
+        window.removeEventListener('resize', this.updateViewportHeight);
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+        }
+    },
 }
 </script>
 
 <style scoped lang="scss">
 .cursor-pointer { cursor: pointer; }
-.transition-all { transition: all 0.2s ease-in-out; }
+.transition-all { transition: background-color 0.2s ease-in-out; }
+
+.no-hover-lift:hover {
+    transform: none !important;
+}
+
+.roster-scroll-viewport {
+    width: 100%;
+    max-height: 68vh;
+    max-height: 68dvh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    @media (min-width: 992px) {
+        max-height: calc(100vh - 280px);
+        max-height: calc(100dvh - 280px);
+    }
+}
+
+.sticky-roster-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef !important;
+        z-index: 10;
+    }
+}
+
+.assign-shift-card {
+    @media (min-width: 992px) {
+        max-height: calc(100vh - 2rem);
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+    }
+}
 
 .table-hover tbody tr:hover {
-    background-color: rgba(var(--bs-primary-rgb), 0.02);
-    transform: scale(1.002);
+    background-color: rgba(var(--bs-primary-rgb), 0.03);
 }
 
 .table-active-premium {
