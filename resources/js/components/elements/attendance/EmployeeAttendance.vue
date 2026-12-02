@@ -1,11 +1,11 @@
 <template>
-    <div class="attendance-wrapper pb-5">
+    <div class="attendance-wrapper">
         <div class="attendance-container animate__animated animate__fadeIn">
             
             <!-- Premium Filter & Nav Section -->
-            <div class="card border-0 shadow-premium mb-4 overflow-hidden">
-                <div class="card-body p-4 bg-white">
-                    <div class="row g-4 align-items-center">
+            <div ref="filterCard" class="card no-hover-lift border-0 shadow-premium mb-2 overflow-hidden">
+                <div class="card-body p-3 px-4 bg-white">
+                    <div class="row g-3 align-items-center">
                         <div class="col-lg-6">
                             <div class="row g-3">
                                 <forms-select-field
@@ -74,7 +74,7 @@
             </div>
 
             <!-- Legend -->
-            <div class="d-flex flex-wrap justify-content-center gap-3 mb-4 legend-container">
+            <div ref="legendBar" class="d-flex flex-wrap justify-content-center gap-2 mb-2 legend-container">
                 <span class="legend-item bg-danger-subtle text-danger border border-danger border-opacity-10 py-1 px-3 rounded-pill small fw-bold">
                     <i class="bi bi-house-door me-1"></i> Weekoff / Holiday
                 </span>
@@ -90,25 +90,25 @@
             </div>
 
             <!-- Attendance Roster -->
-            <div class="card border-0 shadow-premium overflow-hidden mb-4">
-                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
-                    <div class="d-flex align-items-center flex-wrap gap-3">
-                        <h5 class="fw-bold m-0"><i class="bi bi-people-fill text-primary me-2"></i> Attendance Log</h5>
+            <div class="card no-hover-lift border-0 shadow-premium overflow-hidden mb-0">
+                <div class="card-header bg-white py-2.5 px-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2 gap-md-3">
+                        <h5 id="attendance-log-heading" class="fw-bold m-0"><i class="bi bi-people-fill text-primary me-2"></i> Attendance Log</h5>
                         <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3">{{ filteredEmployees.length }} Records</span>
                         <span class="badge px-3 py-1.5 rounded-pill fw-bold" :class="calendarStatus.badgeClass">
                             <i :class="['bi', calendarStatus.icon]" class="me-1"></i> {{ calendarStatus.label }}
                         </span>
                     </div>
-                    <div class="search-container position-relative" style="min-width: 300px;">
+                    <div class="search-container attendance-search-box position-relative">
                         <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-                        <input type="text" v-model="searchQuery" class="form-control rounded-pill ps-5 border-light-subtle shadow-sm" placeholder="Search by name or employee code...">
+                        <input type="text" v-model="searchQuery" class="form-control form-control-sm py-2 rounded-pill ps-5 border-light-subtle shadow-sm" placeholder="Search by name or employee code...">
                         <button v-if="searchQuery" @click="searchQuery = ''" class="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 text-muted p-0"><i class="bi bi-x-circle-fill"></i></button>
                     </div>
                 </div>
                 <div class="card-body p-0">
-                    <div class="table-responsive custom-scrollbar">
+                    <div ref="attendanceViewport" tabindex="0" role="region" aria-labelledby="attendance-log-heading" class="attendance-scroll-viewport custom-scrollbar" :style="viewportStyle">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="bg-light sticky-top">
+                            <thead class="bg-light sticky-attendance-header">
                                 <tr>
                                     <th class="ps-4 border-0">Employee</th>
                                     <th class="border-0">Code</th>
@@ -195,20 +195,20 @@
             </div>
 
             <!-- Evaluation Footer -->
-            <div class="card border-0 shadow-premium bg-white mt-4 border-top border-primary border-3">
-                <div class="card-body p-4 text-center">
-                    <div class="d-flex align-items-center justify-content-center flex-column flex-md-row gap-3">
+            <div ref="evaluationFooter" class="card no-hover-lift border-0 shadow-premium bg-white mt-2 border-top border-primary border-3">
+                <div class="card-body py-2.5 px-4 text-center">
+                    <div class="d-flex align-items-center justify-content-between flex-column flex-md-row gap-2">
                         <div class="text-md-start">
-                            <h6 class="fw-bold mb-1 text-dark">Process Attendance Data</h6>
+                            <h6 class="fw-bold mb-0 text-dark">Process Attendance Data</h6>
                             <p class="text-muted mb-0 small">Finalize LOP and late calculations for the selected date.</p>
                         </div>
-                        <div class="d-flex gap-3">
-                            <button class="btn btn-white border-primary border-2 text-primary btn-lg px-4 fw-bold shadow-sm hover-lift" @click="autoUpdateTimeAll()" :disabled="loading">
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button class="btn btn-white border-primary border-2 text-primary px-4 py-2 fw-bold shadow-sm hover-lift" @click="autoUpdateTimeAll()" :disabled="loading">
                                 <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
                                 <i v-else class="bi bi-magic me-2"></i>
                                 Auto-Fill Missing Times
                             </button>
-                            <button class="btn btn-primary btn-lg px-5 fw-bold shadow-lg hover-lift" @click="evaluteLOP()" :disabled="loading">
+                            <button class="btn btn-primary px-4 py-2 fw-bold shadow-sm hover-lift" @click="evaluteLOP()" :disabled="loading">
                                 <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
                                 <i v-else class="bi bi-lightning-charge-fill me-2"></i>
                                 Evaluate LOP Now
@@ -488,10 +488,19 @@ export default {
                 in_time: null,
                 out_time: null
             },
-            searchQuery: ''
+            searchQuery: '',
+            viewportHeight: null,
+            resizeObserver: null,
         };
     },
     computed: {
+        viewportStyle() {
+            if (!this.viewportHeight) return {};
+            return {
+                height: this.viewportHeight,
+                maxHeight: this.viewportHeight,
+            };
+        },
         filteredEmployees() {
             if (!this.searchQuery) return this.employees;
             const query = this.searchQuery.toLowerCase();
@@ -539,6 +548,20 @@ export default {
         }
     },
     methods: {
+        updateViewportHeight() {
+            const el = this.$refs.attendanceViewport;
+            if (!el) return;
+            if (window.innerWidth < 992) {
+                this.viewportHeight = null;
+                return;
+            }
+            const topOffset = el.getBoundingClientRect().top + window.scrollY;
+            const footerEl = this.$refs.evaluationFooter;
+            const footerHeight = footerEl ? footerEl.offsetHeight : 0;
+            const bottomSpacing = 20;
+            const available = window.innerHeight - topOffset - footerHeight - bottomSpacing;
+            this.viewportHeight = Math.max(240, Math.floor(available)) + 'px';
+        },
         deleteTimes() {
             if (confirm('Are you sure you want to delete all punch records for this shift?')) {
                 this.deleting = true;
@@ -830,6 +853,7 @@ export default {
                     this.employees = res.data.employees || [];
                     this.specialDayInfo = res.data.special_day || null;
                 }
+                this.$nextTick(() => this.updateViewportHeight());
             });
         },
         addSelectAllOption(){
@@ -874,10 +898,71 @@ export default {
         this.addSelectAllOption();
         this.fetch();
     },
+    mounted(){
+        this.$nextTick(() => this.updateViewportHeight());
+        window.addEventListener('resize', this.updateViewportHeight);
+        if (typeof ResizeObserver !== 'undefined') {
+            this.resizeObserver = new ResizeObserver(() => this.updateViewportHeight());
+            if (this.$refs.filterCard) this.resizeObserver.observe(this.$refs.filterCard);
+            if (this.$refs.legendBar) this.resizeObserver.observe(this.$refs.legendBar);
+            if (this.$refs.evaluationFooter) this.resizeObserver.observe(this.$refs.evaluationFooter);
+        }
+    },
+    beforeUnmount(){
+        window.removeEventListener('resize', this.updateViewportHeight);
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+        }
+    },
 }
 </script>
 
 <style scoped lang="scss">
+.no-hover-lift:hover {
+    transform: none !important;
+}
+
+.py-2\.5 {
+    padding-top: 0.65rem !important;
+    padding-bottom: 0.65rem !important;
+}
+
+.attendance-search-box {
+    width: 100%;
+
+    @media (min-width: 576px) {
+        width: 280px;
+    }
+}
+
+.attendance-scroll-viewport {
+    width: 100%;
+    max-height: 62vh;
+    max-height: 62dvh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    @media (min-width: 992px) {
+        max-height: calc(100vh - 355px);
+        max-height: calc(100dvh - 355px);
+    }
+}
+
+.sticky-attendance-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #e9ecef !important;
+        z-index: 10;
+    }
+}
+
 .min-width-200 { min-width: 200px; }
 .btn-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
 .shadow-premium { box-shadow: 0 10px 40px rgba(0,0,0,0.05) !important; }
