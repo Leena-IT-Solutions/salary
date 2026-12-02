@@ -1,22 +1,22 @@
 <template>
     <div class="payroll-manager">
         <!-- Dashboard Header -->
-        <div class="row align-items-center mb-5">
-            <div class="col-lg-6">
-                <h2 class="fw-bold mb-1">Payroll Management</h2>
-                <p class="text-muted">Configure, Review, and Execute your organization's payroll cycle.</p>
+        <div class="row align-items-center g-3 mb-4">
+            <div class="col-md-7 col-lg-6">
+                <h3 class="fw-bold mb-1">Payroll Management</h3>
+                <p class="text-muted small mb-0">Review past payroll cycles, access reports, or configure and execute a new cycle.</p>
             </div>
-            <div class="col-lg-6 text-lg-end">
-                <div class="d-inline-flex bg-white p-2 rounded-2xl shadow-sm border">
-                    <button 
-                        @click="viewMode = 'create'" 
-                        :class="['btn btn-sm px-4', viewMode === 'create' ? 'btn-primary shadow-sm' : 'btn-link text-decoration-none text-muted']">
-                        <i class="bi bi-plus-circle me-2"></i>New Cycle
-                    </button>
+            <div class="col-md-5 col-lg-6 text-md-end">
+                <div class="d-inline-flex flex-wrap gap-1 bg-white p-1.5 rounded-2xl shadow-sm border">
                     <button 
                         @click="viewMode = 'history'" 
-                        :class="['btn btn-sm px-4', viewMode === 'history' ? 'btn-primary shadow-sm' : 'btn-link text-decoration-none text-muted']">
+                        :class="['btn btn-sm px-4 py-2 fw-semibold', viewMode === 'history' ? 'btn-primary shadow-sm' : 'btn-link text-decoration-none text-muted']">
                         <i class="bi bi-clock-history me-2"></i>History
+                    </button>
+                    <button 
+                        @click="startNewCycle()" 
+                        :class="['btn btn-sm px-4 py-2 fw-semibold', viewMode === 'create' ? 'btn-primary shadow-sm' : 'btn-link text-decoration-none text-muted']">
+                        <i class="bi bi-plus-circle me-2"></i>New Cycle
                     </button>
                 </div>
             </div>
@@ -41,8 +41,8 @@
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-lg-8">
+            <div class="row g-4">
+                <div class="col-lg-8 col-xl-8">
                     <!-- Step 1: Cycle Configuration -->
                     <div v-if="currentStep === 1" class="card rounded-xl shadow-premium border-0 animate__animated animate__fadeIn">
                         <div class="card-header bg-transparent border-0 pt-4 px-4">
@@ -125,7 +125,7 @@
                                                 <td>
                                                     <div class="d-flex align-items-center gap-3">
                                                         <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold">
-                                                            {{ employee.first_name.charAt(0) }}
+                                                            {{ employee.first_name ? employee.first_name.charAt(0) : '?' }}
                                                         </div>
                                                         <div>
                                                             <div class="fw-bold">{{ employee.first_name }} {{ employee.last_name }}</div>
@@ -253,18 +253,27 @@
         <!-- HISTORY VIEW -->
         <div v-if="viewMode === 'history'" class="payroll-history animate__animated animate__fadeIn">
             <!-- Search & Filters -->
-            <div class="card rounded-xl shadow-sm border-0 mb-4 overflow-hidden">
+            <div class="card no-hover-lift rounded-xl shadow-sm border-0 mb-3 overflow-hidden">
                 <div class="card-body p-3">
                     <div class="row g-2 align-items-end">
                         <forms-select-field name="column" label="Search By" placeholder="" 
-                            v-model="params.key" error="" classes="col-lg-3" 
-                            :options="[{key: 'ID', val: 'id'},{key: 'Name', val: 'payroll_name'}]"></forms-select-field>
+                            v-model="params.key" error="" classes="col-md-3 col-lg-2" 
+                            :options="[{key: 'Name', val: 'payroll_name'}, {key: 'ID', val: 'id'}]"></forms-select-field>
 
-                        <forms-text-field name="search" label="Search Query" v-model="params.value" error="" classes="col-lg-7" placeholder="Type to search..."></forms-text-field>
+                        <div class="col-md-6 col-lg-8">
+                            <label class="form-label small text-muted mb-1">Search Query</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" class="form-control border-start-0 ps-0" v-model="params.value" placeholder="Search by payroll name or ID..." @keyup.enter="search()">
+                                <button v-if="params.value" class="btn btn-outline-secondary border-start-0" type="button" @click="clearSearch()" title="Clear search">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
 
-                        <div class="col-lg-2">
-                            <button class="btn btn-primary w-100 h-100 py-3" @click="search()">
-                                <i class="bi bi-search me-2"></i>Filter
+                        <div class="col-md-3 col-lg-2">
+                            <button class="btn btn-primary w-100 py-2.5 fw-semibold" @click="search()">
+                                <i class="bi bi-funnel me-2"></i>Filter
                             </button>
                         </div>
                     </div>
@@ -272,58 +281,81 @@
             </div>
 
             <!-- List -->
-            <div class="card rounded-xl shadow-premium border-0">
+            <div class="card no-hover-lift rounded-xl shadow-premium border-0">
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="bg-light text-muted small text-uppercase">
                                 <tr>
-                                    <th @click="orderBy('id')" class="cursor-pointer px-4" style="width: 80px;">ID <i class="bi bi-sort-numeric-down opacity-50 ms-1"></i></th>
-                                    <th @click="orderBy('payroll_name')" class="cursor-pointer">Payroll Name</th>
-                                    <th>Period Range</th>
-                                    <th class="text-end">Employees</th>
-                                    <th class="text-end px-4" style="width: 150px;">Action</th>
+                                    <th @click="orderBy('id')" class="cursor-pointer ps-4 py-3" style="width: 85px;">ID <i class="bi bi-arrow-down-up opacity-50 ms-1"></i></th>
+                                    <th @click="orderBy('payroll_name')" class="cursor-pointer py-3">Payroll Cycle <i class="bi bi-arrow-down-up opacity-50 ms-1"></i></th>
+                                    <th class="py-3">Period Range</th>
+                                    <th class="text-center py-3">Employees</th>
+                                    <th class="text-end py-3">Gross Salary</th>
+                                    <th class="text-end py-3">Deductions</th>
+                                    <th @click="orderBy('net_payable_amount')" class="cursor-pointer text-end py-3">Net Payout <i class="bi bi-arrow-down-up opacity-50 ms-1"></i></th>
+                                    <th class="text-end pe-4 py-3" style="width: 190px;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr v-for="row in items" :key="row.id">
-                                    <td class="px-4 fw-bold text-muted">{{ row.id }}</td>
+                                    <td class="ps-4 fw-bold text-muted">#{{ row.id }}</td>
                                     <td>
-                                        <a :href="'/payslip/payroll/'+row.id" class="text-decoration-none fw-bold text-dark d-flex align-items-center gap-2">
-                                            <div class="avatar-xs bg-primary bg-opacity-10 text-primary rounded d-flex align-items-center justify-content-center">
+                                        <a :href="'/payslip/payroll/'+row.id" class="text-decoration-none fw-bold text-dark d-inline-flex align-items-center gap-2 hover-primary">
+                                            <div class="avatar-xs bg-primary bg-opacity-10 text-primary rounded d-flex align-items-center justify-content-center flex-shrink-0">
                                                 <i class="bi bi-cash-stack"></i>
                                             </div>
-                                            {{ row.payroll_name }}
+                                            <span>{{ row.payroll_name }}</span>
                                         </a>
                                     </td>
                                     <td>
-                                        <div class="d-flex align-items-center gap-2 small">
-                                            <span class="text-muted">{{ formatDateDisplayShort(row.from) }}</span>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 small">
+                                            <span class="fw-medium text-dark">{{ formatDateDisplayShort(row.from) }}</span>
                                             <i class="bi bi-arrow-right text-muted opacity-50"></i>
-                                            <span class="text-muted">{{ formatDateDisplayShort(row.to) }}</span>
+                                            <span class="fw-medium text-dark">{{ formatDateDisplayShort(row.to) }}</span>
+                                            <span v-if="row.working_days" class="badge bg-light text-secondary border ms-1">{{ row.working_days }}/{{ row.actual_days }}d</span>
                                         </div>
                                     </td>
-                                    <td class="text-end">
-                                        <span class="badge rounded-pill bg-light text-dark fw-bold border">{{ row.payroll_employee_count ?? '--' }}</span>
+                                    <td class="text-center">
+                                        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold px-3 py-1.5">
+                                            <i class="bi bi-people-fill me-1"></i>{{ row.payroll_employees_count ?? row.payroll_employee_count ?? 0 }}
+                                        </span>
                                     </td>
-                                    <td class="text-end px-4">
-                                        <div class="dropdown">
-                                            <button class="btn btn-link text-muted p-0" type="button" data-bs-toggle="dropdown">
-                                                <i class="bi bi-three-dots-vertical fs-5"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-xl">
-                                                <li><a class="dropdown-item py-2" :href="'/payslip/payroll/'+row.id"><i class="bi bi-eye me-2"></i> View Details</a></li>
-                                                <li><button class="dropdown-item py-2" @click="edit(row)"><i class="bi bi-pencil me-2"></i> Re-Calculate</button></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><button class="dropdown-item text-danger py-2" @click="confirmDelete(row)"><i class="bi bi-trash me-2"></i> Delete Cycle</button></li>
-                                            </ul>
+                                    <td class="text-end fw-semibold text-dark text-nowrap">
+                                        ₹ {{ formatCurrency(row.gross_salary) }}
+                                    </td>
+                                    <td class="text-end fw-semibold text-danger text-nowrap">
+                                        -₹ {{ formatCurrency(row.gross_deduction) }}
+                                    </td>
+                                    <td class="text-end fw-bold text-primary text-nowrap">
+                                        ₹ {{ formatCurrency(row.net_payable_amount) }}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                            <a :href="'/payslip/payroll/'+row.id" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold">
+                                                <i class="bi bi-eye me-1"></i>View
+                                            </a>
+                                            <div class="dropdown">
+                                                <button class="btn btn-light btn-sm rounded-circle border d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-label="More actions">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-xl">
+                                                    <li><a class="dropdown-item py-2" :href="'/payslip/payroll/'+row.id"><i class="bi bi-eye me-2 text-primary"></i> View Payslips & Reports</a></li>
+                                                    <li><button class="dropdown-item py-2" @click="edit(row)"><i class="bi bi-arrow-repeat me-2 text-warning"></i> Re-Calculate</button></li>
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li><button class="dropdown-item text-danger py-2" @click="confirmDelete(row)"><i class="bi bi-trash me-2"></i> Delete Cycle</button></li>
+                                                </ul>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
-                                <tr v-if="items.length === 0">
-                                    <td colspan="5" class="py-5 text-center text-muted italic">
+                                <tr v-if="items.length === 0 && !loading">
+                                    <td colspan="8" class="py-5 text-center text-muted">
                                         <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
-                                        No payroll records found.
+                                        <div class="mb-3">No payroll records found.</div>
+                                        <button class="btn btn-primary btn-sm rounded-pill px-4" @click="startNewCycle()">
+                                            <i class="bi bi-plus-circle me-2"></i>Create New Cycle
+                                        </button>
                                     </td>
                                 </tr>
                             </tbody>
@@ -369,7 +401,7 @@ export default {
     data() {
         return {
             windowWidth: window.innerWidth,
-            viewMode: 'create', // 'create' or 'history'
+            viewMode: 'history', // 'history' or 'create'
             currentStep: 1,
             employeeSearch: '',
             loading: false,
@@ -414,6 +446,27 @@ export default {
     },
 
     methods: {
+        startNewCycle() {
+            this.item.id = null;
+            this.item.payroll_name = null;
+            this.item.from = this.from;
+            this.item.to = this.to;
+            this.item.financial_year_id = this.fy ? this.fy.id : null;
+            this.item.eids = [];
+            this.currentStep = 1;
+            this.viewMode = 'create';
+            this.processPayroll();
+        },
+
+        clearSearch() {
+            this.params.value = null;
+            this.search();
+        },
+
+        formatCurrency(amount) {
+            return Number(amount || 0).toLocaleString('en-IN');
+        },
+
         reset() {
             this.item.id = null;
             this.item.payroll_name = null;
@@ -563,17 +616,32 @@ export default {
     created() {
         this.item.from = this.from;
         this.item.to = this.to;
-        this.item.financial_year_id = this.fy.id;
+        this.item.financial_year_id = this.fy ? this.fy.id : null;
         this.fetch();
-        this.processPayroll();
     },
 }
 </script>
 
 <style scoped>
 .payroll-manager {
-    max-width: 1200px;
-    margin: 0 auto;
+    width: 100%;
+}
+
+.no-hover-lift:hover {
+    transform: none !important;
+}
+
+.hover-primary:hover {
+    color: var(--bs-primary) !important;
+}
+
+.p-1\.5 {
+    padding: 0.375rem;
+}
+
+.py-2\.5 {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
 }
 
 .shadow-premium {
@@ -670,7 +738,9 @@ export default {
 }
 
 .employee-list-container {
-    max-height: 400px;
+    max-height: calc(100vh - 420px);
+    max-height: calc(100dvh - 420px);
+    min-height: 360px;
     overflow-y: auto;
 }
 
