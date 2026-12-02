@@ -114,6 +114,11 @@ class Employee extends Model
         return $this->hasOne(EmployeeSalary::class)->whereDate('effective_from', '<=', $from)->orderBy('id', 'desc')->latest();
     }
 
+    public function employee_tenures()
+    {
+        return $this->hasMany(EmployeeTenure::class)->orderBy('doj', 'desc')->orderBy('id', 'desc');
+    }
+
     public function scopeActive($query)
     {
         return $query->whereNull('doe');

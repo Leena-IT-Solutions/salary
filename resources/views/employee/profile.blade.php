@@ -253,14 +253,23 @@
                     <div class="col-6">
                         <div class="field-label">PF Account</div>
                         <div class="field-value">{{ $employee->pf ?: '—' }}</div>
+                        @if($employee->old_pf)
+                            <div class="text-muted" style="font-size: 0.7rem;">Old PF: {{ $employee->old_pf }}</div>
+                        @endif
                     </div>
                     <div class="col-6">
                         <div class="field-label">UAN Number</div>
                         <div class="field-value">{{ $employee->uan ?: '—' }}</div>
+                        @if($employee->old_uan)
+                            <div class="text-muted" style="font-size: 0.7rem;">Old UAN: {{ $employee->old_uan }}</div>
+                        @endif
                     </div>
                     <div class="col-6">
                         <div class="field-label">ESIC ID</div>
                         <div class="field-value">{{ $employee->esic ?: '—' }}</div>
+                        @if($employee->old_esic)
+                            <div class="text-muted" style="font-size: 0.7rem;">Old ESIC: {{ $employee->old_esic }}</div>
+                        @endif
                     </div>
                     <div class="col-6">
                         <div class="field-label">Biometric ID (Tag)</div>
@@ -375,7 +384,7 @@
             <div class="overview-card bg-light-subtle">
                 <div class="row g-3 align-items-center">
                     <div class="col-12 col-md-3 border-md-end">
-                        <h6 class="field-label mb-1">Date of Joining</h6>
+                        <h6 class="field-label mb-1">Current Joining Date</h6>
                         <div class="field-value text-success fs-5">{{ $employee->doj ?: '—' }}</div>
                     </div>
                     <div class="col-12 col-md-3 border-md-end ps-md-4">
@@ -385,6 +394,11 @@
                                 <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Exited ({{ $employee->doe }})</span>
                             @else
                                 <span class="text-success small"><i class="bi bi-patch-check-fill me-1"></i>Active / In-Service</span>
+                            @endif
+                            @if($employee->employee_tenures && $employee->employee_tenures->count() > 1)
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill ms-1" style="font-size: 0.68rem;">
+                                    {{ $employee->employee_tenures->count() }} Tenures
+                                </span>
                             @endif
                         </div>
                     </div>
@@ -396,6 +410,48 @@
                         </div>
                     </div>
                 </div>
+
+                @if($employee->employee_tenures && $employee->employee_tenures->count() > 0)
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="fw-900 text-primary small text-uppercase mb-3">
+                            <i class="bi bi-clock-history me-2"></i>Service &amp; Rejoining History ({{ $employee->employee_tenures->count() }})
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0 bg-white rounded-3 overflow-hidden" style="font-size: 0.82rem;">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Tenure</th>
+                                        <th>Joining Date</th>
+                                        <th>Exit Date</th>
+                                        <th>Status</th>
+                                        <th>PF ID</th>
+                                        <th class="pe-3">Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($employee->employee_tenures as $idx => $tenure)
+                                        <tr>
+                                            <td class="ps-3 fw-bold text-secondary">#{{ $employee->employee_tenures->count() - $idx }}</td>
+                                            <td class="fw-semibold text-dark">{{ $tenure->doj ? \Carbon\Carbon::parse($tenure->doj)->format('d M, Y') : '—' }}</td>
+                                            <td class="fw-semibold">{{ $tenure->doe ? \Carbon\Carbon::parse($tenure->doe)->format('d M, Y') : 'Present' }}</td>
+                                            <td>
+                                                @if(!$tenure->doe)
+                                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2">Active</span>
+                                                @else
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-2">Completed</span>
+                                                @endif
+                                            </td>
+                                            <td class="fw-mono small">{{ $tenure->pf ?: '—' }}</td>
+                                            <td class="pe-3 text-muted small">
+                                                {{ collect([$tenure->rejoin_note, $tenure->exit_reason ? 'Exit: ' . $tenure->exit_reason : null])->filter()->implode(' • ') ?: '—' }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

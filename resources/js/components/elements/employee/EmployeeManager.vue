@@ -30,9 +30,14 @@
         <!-- Multi-Section Enrollment Form -->
         <transition name="fade-slide">
             <div v-if="isForm" class="card border-0 shadow-lg rounded-4 mb-5 overflow-hidden border-top-primary">
-                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom-0">
+                <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom-0">
                     <h5 class="fw-bold mb-0 text-primary">{{ employee.id ? 'Edit Employee Credentials' : 'New Staff Registration' }}</h5>
-                    <span v-if="employee.id" class="badge bg-light text-muted border fw-mono">UID: #{{ employee.id }}</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <button v-if="employee.id && employee.doe" type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs" @click="openRejoinModal(employee)">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i> Rejoin Employee
+                        </button>
+                        <span v-if="employee.id" class="badge bg-light text-muted border fw-mono">UID: #{{ employee.id }}</span>
+                    </div>
                 </div>
                 
                 <div class="card-body p-4 bg-light-subtle">
@@ -299,6 +304,9 @@
                                         <div class="fw-bold text-dark fs-6">
                                             {{ emp.first_name }} {{ emp.last_name }}
                                             <span v-if="emp.doe" class="badge bg-danger-subtle text-danger border border-danger border-opacity-10 rounded-pill px-2 py-0.5 ms-2 align-middle fw-semibold" style="font-size: 0.7rem;">Exited</span>
+                                            <span v-else-if="emp.employee_tenures_count > 1" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5 ms-2 align-middle fw-semibold" style="font-size: 0.68rem;" :title="'Rejoined employee (' + emp.employee_tenures_count + ' service tenures)'">
+                                                <i class="bi bi-arrow-repeat me-0.5"></i>Rejoined
+                                            </span>
                                         </div>
                                         <div class="small fw-semibold" :class="[emp.doe ? 'text-muted' : 'text-primary']">{{ (emp.employee_designation && emp.employee_designation.designation) ? emp.employee_designation.designation.designation : 'Draft Profile' }}</div>
                                     </div>
@@ -321,10 +329,15 @@
                                     <div class="small text-muted"><i class="bi bi-envelope-at me-2 opacity-75"></i> {{ emp.email || '—' }}</div>
                                 </div>
                             </td>
-                            <td class="pe-4 text-end">
-                                <div class="btn-group shadow-sm rounded-pill overflow-hidden border">
-                                    <a :href="'/employee/profile/'+emp.id" class="btn btn-white btn-sm px-3 border-end" title="Full Profile" @click.stop><i class="bi bi-person-vcard text-primary"></i></a>
-                                    <button class="btn btn-white btn-sm px-3" title="Assign Details" @click.stop="edit(emp)"><i class="bi bi-pencil-square text-muted"></i></button>
+                            <td class="pe-4 text-end" @click.stop>
+                                <div class="d-inline-flex align-items-center gap-2">
+                                    <button v-if="emp.doe" type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm rejoin-row-btn" title="Rejoin this employee under same Staff Code" @click.stop="openRejoinModal(emp)">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Rejoin
+                                    </button>
+                                    <div class="btn-group shadow-sm rounded-pill overflow-hidden border">
+                                        <a :href="'/employee/profile/'+emp.id" class="btn btn-white btn-sm px-3 border-end" title="Full Profile" @click.stop><i class="bi bi-person-vcard text-primary"></i></a>
+                                        <button type="button" class="btn btn-white btn-sm px-3" title="Assign Details" @click.stop="edit(emp)"><i class="bi bi-pencil-square text-muted"></i></button>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -478,6 +491,104 @@
             </div>
         </div>
     </transition>
+    <!-- Rejoin Employee Native Modal Dialog -->
+    <dialog ref="rejoinDialog" class="rejoin-native-dialog border-0 rounded-4 shadow-lg p-0" aria-labelledby="rejoin-dialog-title" @close="onRejoinDialogClose">
+        <div v-if="rejoinTarget" class="rejoin-dialog-inner">
+            <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between bg-success bg-opacity-10">
+                <div class="d-flex align-items-center gap-2.5">
+                    <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                        <i class="bi bi-arrow-counterclockwise fs-5"></i>
+                    </div>
+                    <div>
+                        <h1 id="rejoin-dialog-title" class="h5 fw-bold text-dark mb-0">Rejoin Employee</h1>
+                        <p class="tiny text-muted mb-0">Archive previous tenure &amp; reactivate under the same Staff Code</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" aria-label="Close dialog" @click="closeRejoinModal"></button>
+            </div>
+
+            <div class="p-4 rejoin-dialog-body">
+                <!-- Previous Tenure Summary Banner -->
+                <div class="p-3 rounded-3 bg-light border mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="fw-bold text-dark">{{ rejoinTarget.first_name }} {{ rejoinTarget.middle_name || '' }} {{ rejoinTarget.last_name }}</div>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 fw-mono">
+                            {{ rejoinTarget.employee_code }}
+                        </span>
+                    </div>
+                    <div class="row g-2 small text-secondary">
+                        <div class="col-6">
+                            <span class="text-muted tiny text-uppercase d-block fw-bold">Previous Joining</span>
+                            <span class="fw-semibold text-dark">{{ rejoinTarget.doj || '—' }}</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted tiny text-uppercase d-block fw-bold">Previous Exit Date</span>
+                            <span class="fw-semibold text-danger">{{ rejoinTarget.doe || '—' }}</span>
+                        </div>
+                        <div v-if="rejoinTarget.uan || rejoinTarget.pf" class="col-12 pt-1 border-top mt-2 tiny">
+                            <span class="me-3"><strong>UAN:</strong> {{ rejoinTarget.uan || '—' }}</span>
+                            <span><strong>Last PF ID:</strong> {{ rejoinTarget.pf || '—' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Validation Error Alert -->
+                <div v-if="rejoinError" class="alert alert-danger py-2 px-3 rounded-3 small fw-semibold mb-3">
+                    <i class="bi bi-exclamation-triangle-fill me-1.5"></i>{{ rejoinError }}
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="rejoin-date-input" class="form-label small fw-bold text-dark mb-1">New Rejoining Date <span class="text-danger">*</span></label>
+                        <input id="rejoin-date-input" type="date" class="form-control" v-model="rejoinForm.rejoin_date" :min="rejoinMinDate" autofocus required>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="rejoin-pf-input" class="form-label small fw-bold text-dark mb-1">New PF Member ID <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input id="rejoin-pf-input" type="text" class="form-control" v-model="rejoinForm.new_pf" placeholder="Leave blank if unchanged">
+                        <div v-if="rejoinTarget.pf" class="tiny text-muted mt-1">
+                            If entered, <code>{{ rejoinTarget.pf }}</code> moves automatically to <strong>Old PF</strong>.
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="rejoin-esic-input" class="form-label small fw-bold text-dark mb-1">New ESIC Number <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input id="rejoin-esic-input" type="text" class="form-control" v-model="rejoinForm.new_esic" placeholder="Leave blank if unchanged">
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="rejoin-exit-reason" class="form-label small fw-bold text-dark mb-1">Previous Exit Reason <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input id="rejoin-exit-reason" type="text" class="form-control" v-model="rejoinForm.exit_reason" placeholder="e.g. Personal / Relocation">
+                    </div>
+
+                    <div class="col-12">
+                        <label for="rejoin-note-input" class="form-label small fw-bold text-dark mb-1">Rejoining Remark / Note <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input id="rejoin-note-input" type="text" class="form-control" v-model="rejoinForm.rejoin_note" placeholder="e.g. Rejoined for new academic term">
+                    </div>
+                </div>
+
+                <div class="alert alert-info border-0 bg-info bg-opacity-10 rounded-3 p-2.5 mt-3 mb-0 tiny text-dark">
+                    <i class="bi bi-info-circle-fill text-info me-1.5"></i>
+                    <strong>Next steps after rejoining:</strong> Review <strong>Payroll &amp; CTC</strong> on the employee profile (if revised) and assign shifts from the rejoining date in <strong>Shift Manager</strong>.
+                </div>
+            </div>
+
+            <div class="px-4 py-3 bg-light border-top d-flex flex-wrap justify-content-end gap-2">
+                <button type="button" class="btn btn-white border rounded-pill px-3 fw-semibold small" :disabled="rejoinLoading" @click="closeRejoinModal">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-outline-success rounded-pill px-3 fw-bold small" :disabled="rejoinLoading || !rejoinForm.rejoin_date" @click="submitRejoin(true)">
+                    <span v-if="rejoinLoading && rejoinRedirectProfile" class="spinner-border spinner-border-sm me-1"></span>
+                    Rejoin &amp; Open Profile
+                </button>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold small shadow-sm" :disabled="rejoinLoading || !rejoinForm.rejoin_date" @click="submitRejoin(false)">
+                    <span v-if="rejoinLoading && !rejoinRedirectProfile" class="spinner-border spinner-border-sm me-1"></span>
+                    <i v-else class="bi bi-check2-circle me-1"></i>
+                    Confirm Rejoin
+                </button>
+            </div>
+        </div>
+    </dialog>
 </template>
 
 <script>
@@ -583,10 +694,28 @@ export default {
             searchTimer: null,
             selectedIds: [],
             exportScope: 'all',
+            rejoinTarget: null,
+            rejoinLoading: false,
+            rejoinRedirectProfile: false,
+            rejoinError: null,
+            rejoinForm: {
+                employee_id: null,
+                rejoin_date: new Date().toISOString().slice(0, 10),
+                new_pf: '',
+                new_esic: '',
+                exit_reason: '',
+                rejoin_note: '',
+            },
         };
     },
 
     computed: {
+        rejoinMinDate() {
+            if (!this.rejoinTarget || !this.rejoinTarget.doe) return '';
+            const d = new Date(this.rejoinTarget.doe);
+            d.setDate(d.getDate() + 1);
+            return d.toISOString().slice(0, 10);
+        },
         isAllSelected() {
             if (!this.employees || this.employees.length === 0) return false;
             return this.employees.every(emp => this.selectedIds.includes(emp.id));
@@ -891,6 +1020,74 @@ export default {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
+        openRejoinModal(emp) {
+            this.rejoinTarget = emp;
+            this.rejoinError = null;
+            const todayStr = new Date().toISOString().slice(0, 10);
+            let defaultDate = todayStr;
+            if (emp.doe && defaultDate <= emp.doe) {
+                const nextDay = new Date(emp.doe);
+                nextDay.setDate(nextDay.getDate() + 1);
+                defaultDate = nextDay.toISOString().slice(0, 10);
+            }
+            this.rejoinForm = {
+                employee_id: emp.id,
+                rejoin_date: defaultDate,
+                new_pf: '',
+                new_esic: '',
+                exit_reason: '',
+                rejoin_note: '',
+            };
+            this.$nextTick(() => {
+                if (this.$refs.rejoinDialog && !this.$refs.rejoinDialog.open) {
+                    this.$refs.rejoinDialog.showModal();
+                }
+            });
+        },
+
+        closeRejoinModal() {
+            if (this.$refs.rejoinDialog && this.$refs.rejoinDialog.open) {
+                this.$refs.rejoinDialog.close();
+            }
+        },
+
+        onRejoinDialogClose() {
+            this.rejoinError = null;
+            this.rejoinLoading = false;
+        },
+
+        submitRejoin(openProfileAfter = false) {
+            if (!this.rejoinTarget || !this.rejoinForm.rejoin_date) return;
+            this.rejoinLoading = true;
+            this.rejoinRedirectProfile = openProfileAfter;
+            this.rejoinError = null;
+
+            axios.post('/employee/employee_manager/rejoin', this.rejoinForm)
+                .then(() => {
+                    const targetId = this.rejoinTarget.id;
+                    this.closeRejoinModal();
+                    if (openProfileAfter) {
+                        window.location.href = `/employee/profile/${targetId}`;
+                        return;
+                    }
+                    this.isForm = false;
+                    this.reset();
+                    this.params.status = 'current';
+                    this.search();
+                })
+                .catch(err => {
+                    if (err.response && err.response.status === 422 && err.response.data.errors) {
+                        const firstKey = Object.keys(err.response.data.errors)[0];
+                        this.rejoinError = err.response.data.errors[firstKey][0];
+                    } else {
+                        this.rejoinError = 'Unable to rejoin employee. Please check the details and try again.';
+                    }
+                })
+                .finally(() => {
+                    this.rejoinLoading = false;
+                });
+        },
+
     },
 
     created(){
@@ -1075,5 +1272,31 @@ export default {
 .slide-fade-enter-from, .slide-fade-leave-to {
     transform: translateY(-10px);
     opacity: 0;
+}
+.tr-exited .rejoin-row-btn {
+    opacity: 1 !important;
+    color: #ffffff !important;
+}
+
+.rejoin-native-dialog {
+    width: 92%;
+    max-width: 580px;
+    padding: 0;
+}
+
+.rejoin-native-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+.rejoin-native-dialog::backdrop {
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.rejoin-dialog-body {
+    max-height: 70dvh;
+    overflow-y: auto;
 }
 </style>

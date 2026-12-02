@@ -120,6 +120,7 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::post('/employee/employee_manager/add', [App\Http\Controllers\EmployeeController::class, 'add']);
     Route::post('/employee/employee_manager/update', [App\Http\Controllers\EmployeeController::class, 'update']);
     Route::post('/employee/employee_manager/delete', [App\Http\Controllers\EmployeeController::class, 'delete']);
+    Route::post('/employee/employee_manager/rejoin', [App\Http\Controllers\EmployeeController::class, 'rejoin'])->name('employee.rejoin');
     Route::get('/employee/api/search', [App\Http\Controllers\EmployeeController::class, 'search']);
     Route::post('/employee/employee_manager/export/excel', [App\Http\Controllers\EmployeeController::class, 'exportExcel'])->name('employee.export.excel');
     Route::post('/employee/employee_manager/export/pdf', [App\Http\Controllers\EmployeeController::class, 'exportPdf'])->name('employee.export.pdf');

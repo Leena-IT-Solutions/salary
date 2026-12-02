@@ -85,8 +85,16 @@ class RunPayrollController extends Controller
 
         $working_days = $actual_days - $off_days;
 
-        $employees = Employee::where('doj', '<=', $request->to)->where(function($q) use ($request){
-            $q->where('doe', null)->orWhere('doe', '>=', $request->from);
+        $employees = Employee::where(function($outer) use ($request){
+            $outer->where(function($curr) use ($request){
+                $curr->where('doj', '<=', $request->to)->where(function($q) use ($request){
+                    $q->where('doe', null)->orWhere('doe', '>=', $request->from);
+                });
+            })->orWhereHas('employee_tenures', function($tq) use ($request){
+                $tq->where('doj', '<=', $request->to)->where(function($q) use ($request){
+                    $q->where('doe', null)->orWhere('doe', '>=', $request->from);
+                });
+            });
         })
         ->with('employee_salaries', function($qq) use($request){
             $qq->where('effective_from', '<=', $request->to)->orderBy('effective_from', 'desc');
@@ -417,64 +425,102 @@ class RunPayrollController extends Controller
         }
     }
 
+    protected function getEmployeeOverlappingTenures($employee, $from, $to){
+        if (!$employee) {
+            return collect();
+        }
+        return $employee->employee_tenures()
+            ->where(function($q) use ($to){
+                $q->whereNull('doj')->orWhere('doj', '<=', $to);
+            })
+            ->where(function($q) use ($from){
+                $q->whereNull('doe')->orWhere('doe', '>=', $from);
+            })
+            ->get();
+    }
+
+    protected function getEmployedDatesInWindow($employee, $from, $to){
+        $period = new DatePeriod(
+            new DateTime($from),
+            new DateInterval('P1D'),
+            new DateTime(date('Y-m-d', strtotime('+1 Day', strtotime($to))))
+        );
+
+        $tenures = $this->getEmployeeOverlappingTenures($employee, $from, $to);
+
+        $employedDates = [];
+        $unemployedDates = [];
+
+        foreach ($period as $dtObj) {
+            $d = $dtObj->format('Y-m-d');
+            $isEmployed = false;
+
+            if ($tenures->isNotEmpty()) {
+                foreach ($tenures as $t) {
+                    $afterStart = (!$t->doj || $d >= $t->doj);
+                    $beforeEnd = (!$t->doe || $d <= $t->doe);
+                    if ($afterStart && $beforeEnd) {
+                        $isEmployed = true;
+                        break;
+                    }
+                }
+            } else {
+                $afterStart = (!$employee || !$employee->doj || $d >= $employee->doj);
+                $beforeEnd = (!$employee || !$employee->doe || $d <= $employee->doe);
+                $isEmployed = ($afterStart && $beforeEnd);
+            }
+
+            if ($isEmployed) {
+                $employedDates[] = $d;
+            } else {
+                $unemployedDates[] = $d;
+            }
+        }
+
+        return [
+            'employed' => $employedDates,
+            'unemployed' => $unemployedDates,
+        ];
+    }
+
     public function calculatePrePostJoiningLOP(Request $request, $employee, $wdc){
-        $pre_joining_days = 0;
-        if ($employee && $employee->doj && $employee->doj > $request->from) {
-            $preToDate = date('Y-m-d', strtotime('-1 day', strtotime($employee->doj)));
-            if ($preToDate >= $request->from) {
-                $fromDt = date_create($request->from);
-                $toDt = date_create(min($request->to, $preToDate));
-                $actual_pre_days = date_diff($fromDt, $toDt)->days + 1;
-                if ($wdc == "Actual Days") {
-                    $pre_joining_days = $actual_pre_days;
-                } else {
-                    $off_pre_days = SpecialDays::where('special_day', '>=', $request->from)
-                        ->where('special_day', '<=', min($request->to, $preToDate))
-                        ->where(function($q){
-                            $q->where('day_type', 'Weekoff')->orWhere('day_type', 'Holiday');
-                        })
-                        ->count();
-                    $pre_joining_days = max(0, $actual_pre_days - $off_pre_days);
-                }
-            }
+        if (!$employee) {
+            return 0;
         }
 
-        $post_exit_days = 0;
-        if ($employee && $employee->doe && $employee->doe < $request->to) {
-            $postFromDate = date('Y-m-d', strtotime('+1 day', strtotime($employee->doe)));
-            if ($postFromDate <= $request->to) {
-                $fromDt = date_create(max($request->from, $postFromDate));
-                $toDt = date_create($request->to);
-                $actual_post_days = date_diff($fromDt, $toDt)->days + 1;
-                if ($wdc == "Actual Days") {
-                    $post_exit_days = $actual_post_days;
-                } else {
-                    $off_post_days = SpecialDays::where('special_day', '>=', max($request->from, $postFromDate))
-                        ->where('special_day', '<=', $request->to)
-                        ->where(function($q){
-                            $q->where('day_type', 'Weekoff')->orWhere('day_type', 'Holiday');
-                        })
-                        ->count();
-                    $post_exit_days = max(0, $actual_post_days - $off_post_days);
-                }
-            }
+        $window = $this->getEmployedDatesInWindow($employee, $request->from, $request->to);
+        $unemployedDates = $window['unemployed'];
+
+        if (empty($unemployedDates)) {
+            return 0;
         }
 
-        return $pre_joining_days + $post_exit_days;
+        if ($wdc == "Actual Days") {
+            return count($unemployedDates);
+        }
+
+        $offDates = SpecialDays::whereIn('special_day', $unemployedDates)
+            ->where(function($q){
+                $q->where('day_type', 'Weekoff')->orWhere('day_type', 'Holiday');
+            })
+            ->count();
+
+        return max(0, count($unemployedDates) - $offDates);
     }
 
     public function calculateLOP(Request $request, $employee_id, $employee = null){
         if (!$employee) {
             $employee = Employee::find($employee_id);
         }
-        $empFrom = ($employee && $employee->doj && $employee->doj > $request->from) ? $employee->doj : $request->from;
-        $empTo = ($employee && $employee->doe && $employee->doe < $request->to) ? $employee->doe : $request->to;
 
-        if ($empFrom > $empTo) {
+        $window = $this->getEmployedDatesInWindow($employee, $request->from, $request->to);
+        if (empty($window['employed'])) {
             return 0;
         }
 
-        return EmployeeShift::where('employee_id', $employee_id)->where('dt', '>=', $empFrom)->where('dt', '<=', $empTo)->sum('lop');
+        return EmployeeShift::where('employee_id', $employee_id)
+            ->whereIn('dt', $window['employed'])
+            ->sum('lop');
     }
 
     public function calculateOT(Request $request, $employee_id){

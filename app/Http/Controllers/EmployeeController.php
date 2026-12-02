@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Employee;
+use App\Models\EmployeeTenure;
 use App\Models\WorkLocation;
 use App\Models\Designation;
 use App\Models\Department;
@@ -28,6 +29,7 @@ class EmployeeController extends Controller
             'employee_work_location.work_location',
             'employee_salary.salary_group.earnings',
             'employee_salary.es_statutories.statutory_compliance.statutory_compliance_conditions',
+            'employee_tenures',
         ])->find($id);
 
         $salary_breakup = [
@@ -211,6 +213,8 @@ class EmployeeController extends Controller
                          ->with('employee_work_location.work_location')
                          ->with('employee_salary')
                          ->with('employee_photo')
+                         ->with('employee_tenures')
+                         ->withCount('employee_tenures')
                          ->simplePaginate(25);
     }
 
@@ -254,7 +258,19 @@ class EmployeeController extends Controller
             'old_esic' => 'nullable|string|max:100',
         ])->validate();
 
-        return Employee::create($validated);
+        $employee = Employee::create($validated);
+
+        EmployeeTenure::create([
+            'employee_id' => $employee->id,
+            'doj' => $employee->doj,
+            'doe' => $employee->doe,
+            'pf' => $employee->pf,
+            'uan' => $employee->uan,
+            'esic' => $employee->esic,
+            'rejoin_note' => 'Initial joining',
+        ]);
+
+        return $employee;
     }
 
     public function update(Request $request){
@@ -300,10 +316,122 @@ class EmployeeController extends Controller
 
         $employee = Employee::find($request->id);
         $employee->update($validated);
+
+        // Sync the latest tenure record with current joining/exit dates & statutory IDs
+        $latestTenure = EmployeeTenure::where('employee_id', $employee->id)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if ($latestTenure) {
+            $latestTenure->update([
+                'doj' => $employee->doj,
+                'doe' => $employee->doe,
+                'pf' => $employee->pf,
+                'uan' => $employee->uan,
+                'esic' => $employee->esic,
+            ]);
+        } else {
+            EmployeeTenure::create([
+                'employee_id' => $employee->id,
+                'doj' => $employee->doj,
+                'doe' => $employee->doe,
+                'pf' => $employee->pf,
+                'uan' => $employee->uan,
+                'esic' => $employee->esic,
+                'rejoin_note' => 'Initial employment record',
+            ]);
+        }
+
         return $employee;
     }
 
+    public function rejoin(Request $request){
+        $validated = $request->validate([
+            'employee_id' => 'required|exists:employees,id',
+            'rejoin_date' => 'required|date',
+            'new_pf' => 'nullable|string|max:100',
+            'new_esic' => 'nullable|string|max:100',
+            'exit_reason' => 'nullable|string|max:255',
+            'rejoin_note' => 'nullable|string|max:255',
+        ]);
+
+        $employee = Employee::findOrFail($validated['employee_id']);
+
+        if (!$employee->doe) {
+            return response()->json([
+                'errors' => ['rejoin_date' => ['This employee is already active in service.']]
+            ], 422);
+        }
+
+        if ($validated['rejoin_date'] <= $employee->doe) {
+            return response()->json([
+                'errors' => ['rejoin_date' => ["Rejoining date must be after the previous exit date ({$employee->doe})."]]
+            ], 422);
+        }
+
+        // 1. Ensure the previous tenure is archived cleanly with its exit date and statutory IDs
+        $previousTenure = EmployeeTenure::where('employee_id', $employee->id)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if ($previousTenure) {
+            $previousTenure->update([
+                'doj' => $previousTenure->doj ?: $employee->doj,
+                'doe' => $employee->doe,
+                'pf' => $employee->pf,
+                'uan' => $employee->uan,
+                'esic' => $employee->esic,
+                'exit_reason' => !empty($validated['exit_reason']) ? $validated['exit_reason'] : $previousTenure->exit_reason,
+            ]);
+        } else {
+            EmployeeTenure::create([
+                'employee_id' => $employee->id,
+                'doj' => $employee->doj,
+                'doe' => $employee->doe,
+                'pf' => $employee->pf,
+                'uan' => $employee->uan,
+                'esic' => $employee->esic,
+                'exit_reason' => $validated['exit_reason'] ?? null,
+                'rejoin_note' => 'Previous employment tenure',
+            ]);
+        }
+
+        // 2. Roll over PF / ESIC into old_pf / old_esic if a new Member ID is issued
+        if (!empty($validated['new_pf']) && trim($validated['new_pf']) !== (string) $employee->pf) {
+            if (!empty($employee->pf)) {
+                $employee->old_pf = $employee->pf;
+            }
+            $employee->pf = trim($validated['new_pf']);
+        }
+
+        if (!empty($validated['new_esic']) && trim($validated['new_esic']) !== (string) $employee->esic) {
+            if (!empty($employee->esic)) {
+                $employee->old_esic = $employee->esic;
+            }
+            $employee->esic = trim($validated['new_esic']);
+        }
+
+        // 3. Reactivate the employee on the same employee_code with the new joining date
+        $employee->doj = $validated['rejoin_date'];
+        $employee->doe = null;
+        $employee->save();
+
+        // 4. Create the new active tenure record
+        EmployeeTenure::create([
+            'employee_id' => $employee->id,
+            'doj' => $validated['rejoin_date'],
+            'doe' => null,
+            'pf' => $employee->pf,
+            'uan' => $employee->uan,
+            'esic' => $employee->esic,
+            'rejoin_note' => !empty($validated['rejoin_note']) ? $validated['rejoin_note'] : 'Rejoined service',
+        ]);
+
+        return $employee->fresh(['employee_tenures', 'employee_department.department', 'employee_designation.designation']);
+    }
+
     public function delete(Request $request){
+        EmployeeTenure::where('employee_id', $request->id)->delete();
         return Employee::find($request->id)->delete();
     }
 
