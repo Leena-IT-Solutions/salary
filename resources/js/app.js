@@ -26,6 +26,7 @@ import YearForm from './components/elements/calender/YearForm.vue';
 import RunPayroll from './components/elements/overview/RunPayroll.vue';
 import AttendanceEvalutionReport from './components/elements/overview/AttendanceEvalutionReport.vue';
 import PayrollDetails from './components/elements/overview/PayrollDetails.vue';
+import AdminDashboard from './components/elements/overview/AdminDashboard.vue';
 
 /* Employee Shift Manager */
 import EmployeeShiftManager from './components/elements/employee_shift/EmployeeShiftManager.vue';
@@ -116,6 +117,7 @@ app.component('employee-attendance', EmployeeAttendance);
 app.component('run-payroll', RunPayroll);
 app.component('attendance-evalution-report', AttendanceEvalutionReport);
 app.component('payroll-details', PayrollDetails);
+app.component('admin-dashboard', AdminDashboard);
 
 
 
